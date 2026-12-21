@@ -224,7 +224,7 @@ ol.dir li{margin:0 0 10px}
 <div id="app"></div>
 <div id="modal-root"></div>
 <script>
-const FEAST_BUILD='2026-12-20-V7-ONE-MENU2';
+const FEAST_BUILD='2026-12-20-V7-ONE-OVEN';
 const LS_KEY='feast_tracker_v2', LS_V1='feast_tracker_v1';
 
 /* ---------- helpers ---------- */
@@ -736,7 +736,7 @@ function schedule(f){
     items.push(...placed);
   }
   // oven brawls
-  const ovens=Number(f.ovens)||1;
+  const ovens=1;
   const ov=items.filter(i=>i.step.kind==='oven'||i.step.kind==='preheat');
   const seen=new Set();
   for(let a=0;a<ov.length;a++)for(let b=a+1;b<ov.length;b++){
@@ -967,8 +967,7 @@ function viewPlan(){
     <div class="row wrap" style="margin-bottom:10px"><select style="flex:1;min-width:150px;font-weight:800" onchange="S.cur=this.value;rerender()">${S.feasts.map(x=>`<option value="${x.id}" ${x.id===f.id?'selected':''}>${esc(x.name)} — ${fmtShortDay(parseLocal(x.serveAt))}</option>`).join('')}</select>
       <button class="btn xs butter" onclick="addFeast()">＋ New</button><button class="btn xs ghost" onclick="dupFeast()">⧉ Copy</button>${S.feasts.length>1?`<button class="btn xs ghost" onclick="delFeast()">🗑</button>`:''}</div>
     <div class="fld"><label>What are we calling this feast?</label><input value="${esc(f.name)}" onchange="F().name=this.value.trim()||'Feast';rerender()"></div>
-    <div class="f2"><div class="fld"><label>Food hits the table</label><input type="datetime-local" value="${esc(f.serveAt)}" onchange="if(this.value){F().serveAt=this.value;rerender()}"></div>
-      <div class="fld"><label>Ovens</label><select onchange="F().ovens=Number(this.value);rerender()">${[1,2,3].map(n=>`<option ${f.ovens==n?'selected':''}>${n}</option>`).join('')}</select></div></div>
+    <div class="fld"><label>Food hits the table</label><input type="datetime-local" value="${esc(f.serveAt)}" onchange="if(this.value){F().serveAt=this.value;rerender()}"></div>
     <div class="big">${fmtDay(serve)}<br>${fmtTime(serve)}</div>
   </div>`}
 
