@@ -229,7 +229,7 @@ ol.dir li{margin:0 0 10px}
 <div id="app"></div>
 <div id="modal-root"></div>
 <script>
-const FEAST_BUILD='2026-12-20-V8-SHARE';
+const FEAST_BUILD='2026-12-20-V8-DESSERTS';
 const LS_KEY='feast_tracker_v2', LS_V1='feast_tracker_v1';
 
 /* ---------- helpers ---------- */
@@ -625,6 +625,10 @@ const BUILTINS=[
       ST('mg-fold','Fold in Cool Whip + marshmallows','prep',5,5),
       ST('mg-chill','Chill','rest',60,60,{handsOn:false}),
     ]},
+  { id:'r-pumpkinpie',v:1,tags:['dessert'],name:'Pumpkin Pie',category:'Dessert',emoji:'🥧',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'pie',ovenSolo:false,readyOffset:0,notes:'Recipe shell — tap Edit to add ingredients, timing and directions (or flip on 🛒 Store-bought if you\'re buying it).',ingredients:[],directions:[],steps:[]},
+  { id:'r-minicheesecake',v:1,tags:['dessert'],name:'Mini Cheesecakes',category:'Dessert',emoji:'🧁',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'batch',ovenSolo:false,readyOffset:0,notes:'Recipe shell — tap Edit to add ingredients, timing and directions (or flip on 🛒 Store-bought if you\'re buying it).',ingredients:[],directions:[],steps:[]},
+  { id:'r-cheesecake',v:1,tags:['dessert'],name:'Cheesecake',category:'Dessert',emoji:'🍰',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'cheesecake',ovenSolo:false,readyOffset:0,notes:'Recipe shell — tap Edit to add ingredients, timing and directions (or flip on 🛒 Store-bought if you\'re buying it).',ingredients:[],directions:[],steps:[]},
+  { id:'r-cookies',v:1,tags:['dessert'],name:'Random Cookies',category:'Dessert',emoji:'🍪',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'batch',ovenSolo:false,readyOffset:0,notes:'Recipe shell — tap Edit to add ingredients, timing and directions (or flip on 🛒 Store-bought if you\'re buying it).',ingredients:[],directions:[],steps:[]},
 ];
 const BUILTIN_TAGS={'r-potatoes':['side'],'r-turkey':['main'],'r-mash':['side'],'r-cinnamon':['dessert'],'r-greenbean':['side'],'r-mac':['side'],'r-dinnerrolls':['side']};
 function mergeBuiltins(s){
