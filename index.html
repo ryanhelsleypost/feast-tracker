@@ -222,7 +222,7 @@ ol.dir li{margin:0 0 10px}
 <div id="app"></div>
 <div id="modal-root"></div>
 <script>
-const FEAST_BUILD='2026-12-20-V4-READY';
+const FEAST_BUILD='2026-12-20-V5-SHELLS-FILLED';
 const LS_KEY='feast_tracker_v2', LS_V1='feast_tracker_v1';
 
 /* ---------- helpers ---------- */
@@ -526,10 +526,95 @@ const BUILTINS=[
   { id:'r-water',v:1,simple:true,defaultQty:1,tags:['drink'],name:'Bottled Water',category:'Drinks',emoji:'💧',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'case',notes:'',ingredients:[I(1,'case','Bottled water','','Drinks',{store:'costco'})],directions:[],steps:[]},
   { id:'r-ice',v:1,simple:true,defaultQty:2,tags:['drink'],name:'Bags of Ice',category:'Drinks',emoji:'🧊',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'bag',notes:'Buy it last.',ingredients:[I(1,'bag','Ice','','Frozen')],directions:[],steps:[]},
   // ---- recipe shells to fill in ----
-  { id:'r-deviled',v:1,tags:['appetizer'],name:'Deviled Eggs',category:'Appetizer',emoji:'🥚',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'platter',ovenSolo:false,readyOffset:0,notes:'Recipe shell — tap Edit to add ingredients, timing and directions.',ingredients:[],directions:[],steps:[]},
-  { id:'r-pastasalad',v:1,tags:['side'],name:'Amanda\'s Pasta Salad',category:'Side Dish',emoji:'🥗',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'bowl',ovenSolo:false,readyOffset:0,notes:'Recipe shell — tap Edit to add ingredients, timing and directions.',ingredients:[],directions:[],steps:[]},
-  { id:'r-pudding',v:1,tags:['dessert'],name:'Amanda\'s Cherry Vanilla Pudding Dish',category:'Dessert',emoji:'🍒',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'dish',ovenSolo:false,readyOffset:0,notes:'Recipe shell — tap Edit to add ingredients, timing and directions.',ingredients:[],directions:[],steps:[]},
-  { id:'r-mexgreen',v:1,tags:['side'],name:'Mexican Green Stuff',category:'Side Dish',emoji:'🌶️',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'dish',ovenSolo:false,readyOffset:0,notes:'Recipe shell — tap Edit to add ingredients, timing and directions.',ingredients:[],directions:[],steps:[]},
+  { id:'r-deviled',v:2,tags:['appetizer'],name:'Deviled Eggs',category:'Appetizer',emoji:'🥚',photo:'',source:'',rating:0,yieldQty:16,yieldUnit:'deviled egg',ovenSolo:false,readyOffset:0,
+    notes:'Your ingredient list; the amounts and timing are my estimates (marked ⚠️). Taste the filling and adjust the Miracle Whip, mustard and vinegar. You can boil the eggs a day or two ahead.',
+    ingredients:[
+      I(8,'each','Egg','large','Dairy & Eggs'),
+      I(1/3,'cup','Miracle Whip','⚠️ about — add to taste','Pantry'),
+      I(1,'tsp','Yellow mustard','⚠️ about','Pantry',{pantry:true}),
+      I(1,'tsp','White vinegar','⚠️ about','Pantry',{pantry:true}),
+    ],
+    directions:[
+      'Set the eggs in a pot, cover with cold water by an inch, and bring to a boil. Turn off the heat, cover, and let them sit 12 minutes.',
+      'Move the eggs to an ice bath for 10 minutes. (You can stop here and refrigerate them for a couple of days.)',
+      'Peel the eggs, cut them in half lengthwise, and pop the yolks into a bowl.',
+      'Mash the yolks with the Miracle Whip, mustard and vinegar until smooth. Taste and adjust.',
+      'Spoon or pipe the filling back into the whites.',
+      'Chill until serving.',
+    ],
+    steps:[
+      ST('de-boil','Hard-boil eggs + ice bath','stove',35,35,{timing:'ahead',aheadDay:-1,aheadTime:'18:00',aheadMaxDays:3,handsOn:false,scales:false,note:'Refrigerate in the shell.'}),
+      ST('de-peel','Peel, halve, scoop out yolks','prep',15,15),
+      ST('de-mix','Mash yolks with Miracle Whip, mustard, vinegar','prep',5,5),
+      ST('de-fill','Fill the whites','prep',10,10),
+      ST('de-chill','Chill','rest',30,60,{handsOn:false}),
+    ]},
+  { id:'r-pastasalad',v:2,tags:['side'],name:'Amanda\'s Pasta Salad',category:'Side Dish',emoji:'🥗',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'big bowl',ovenSolo:false,readyOffset:0,
+    notes:'Amanda\'s ingredient list; the amounts and timing are my estimates (marked ⚠️). Check them with Amanda. The eggs can be boiled ahead, and the salad needs a couple of hours in the fridge.',
+    ingredients:[
+      I(1,'lb','Elbow macaroni','','Pantry'),
+      I(1.5,'cup','Miracle Whip','⚠️ about — add more to taste','Pantry'),
+      I(4,'each','Egg','hard-boiled, chopped (⚠️ about)','Dairy & Eggs'),
+      I(1/2,'cup','Onion','finely diced (⚠️ about ½ small onion)','Produce'),
+      I(1/2,'cup','Sweet pickles','chopped (⚠️ about)','Pantry'),
+    ],
+    directions:[
+      'Hard-boil the eggs (bring to a boil, cover off the heat 12 minutes, ice bath), then peel and chop.',
+      'Cook the macaroni in salted boiling water until just tender. Drain and rinse with cold water until cool.',
+      'While the pasta cooks, dice the onion and chop the sweet pickles.',
+      'Mix the macaroni, eggs, onion and pickles with the Miracle Whip.',
+      'Cover and chill at least 2 hours. Stir and add a little more Miracle Whip before serving if it soaked in.',
+    ],
+    steps:[
+      ST('ps-eggs','Hard-boil the eggs','stove',35,35,{timing:'ahead',aheadDay:-1,aheadTime:'18:00',aheadMaxDays:3,handsOn:false,scales:false}),
+      ST('ps-water','Boil a pot of salted water','stove',15,15,{handsOn:false,scales:false}),
+      ST('ps-pasta','Cook macaroni, drain, rinse cold','stove',10,12,{handsOn:false}),
+      ST('ps-chop','Dice onion, chop pickles + eggs','prep',15,15,{timing:'parallel'}),
+      ST('ps-mix','Mix everything with the Miracle Whip','prep',5,5),
+      ST('ps-chill','Chill','rest',120,120,{handsOn:false}),
+    ]},
+  { id:'r-pudding',v:2,tags:['dessert'],name:'Amanda\'s Cherry Vanilla Pudding Dish',category:'Dessert',emoji:'🍒',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'9×13 dish',ovenSolo:false,readyOffset:0,
+    notes:'Amanda\'s ingredient list; the amounts, layer order and timing are my estimates (marked ⚠️). I set it up as a cherry-Jello layer on the bottom with vanilla pudding on top, which is the usual way. Check with Amanda. The Jello layer needs hours to set, so it\'s scheduled the night before.',
+    ingredients:[
+      I(1,'package','Strawberry Jello','6 oz box (⚠️ size)','Pantry'),
+      I(2,'cup','Water','boiling — for the Jello','Other',{skip:true}),
+      I(1,'can','Comstock cherry pie filling','21 oz','Pantry'),
+      I(1,'package','Instant vanilla pudding','5.1 oz box (⚠️ size)','Pantry'),
+      I(3,'cup','Milk','cold — for the pudding (⚠️ per box)','Dairy & Eggs'),
+    ],
+    directions:[
+      'JELLO LAYER (night before): Stir the strawberry Jello into the boiling water for 2 minutes until fully dissolved.',
+      'Stir in the cherry pie filling, pour into a 9×13 dish, and refrigerate until firm, at least 4 hours or overnight.',
+      'PUDDING LAYER: Whisk the vanilla pudding mix with the cold milk for 2 minutes and let it thicken for 5 minutes.',
+      'Spread the pudding over the set Jello layer.',
+      'Chill at least an hour before serving.',
+    ],
+    steps:[
+      ST('pd-jello','Make Jello + cherry layer, chill overnight','prep',15,15,{timing:'ahead',aheadDay:-1,aheadTime:'20:00',aheadMaxDays:2,scales:false,note:'Needs 4+ hours to set.'}),
+      ST('pd-pudding','Whisk the vanilla pudding, let it thicken','prep',10,10,{scales:false}),
+      ST('pd-spread','Spread pudding over the Jello','prep',5,5,{scales:false}),
+      ST('pd-chill','Chill','rest',60,60,{handsOn:false}),
+    ]},
+  { id:'r-mexgreen',v:2,tags:['side'],name:'Mexican Green Stuff',category:'Side Dish',emoji:'🌶️',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'bowl',ovenSolo:false,readyOffset:0,
+    notes:'Your ingredient list; the amounts and timing are my estimates (marked ⚠️). Cool Whip needs to thaw in the fridge first, so that\'s scheduled the night before. Make it the day before if that\'s easier; it keeps.',
+    ingredients:[
+      I(1,'package','Instant pistachio pudding','3.4 oz box','Pantry'),
+      I(1,'can','Crushed pineapple','20 oz, with its juice','Pantry'),
+      I(8,'oz','Cool Whip','tub, thawed','Frozen'),
+      I(2,'cup','Mini marshmallows','⚠️ about','Pantry'),
+    ],
+    directions:[
+      'Thaw the Cool Whip in the fridge (a few hours, or overnight).',
+      'In a big bowl, stir the dry pistachio pudding mix into the crushed pineapple and its juice until well blended.',
+      'Fold in the Cool Whip, then the mini marshmallows.',
+      'Cover and chill at least an hour.',
+    ],
+    steps:[
+      ST('mg-thaw','Move Cool Whip to the fridge to thaw','other',2,2,{timing:'ahead',aheadDay:-1,aheadTime:'20:00',aheadMaxDays:2,handsOn:true,scales:false}),
+      ST('mg-mix','Stir pudding mix into pineapple + juice','prep',5,5),
+      ST('mg-fold','Fold in Cool Whip + marshmallows','prep',5,5),
+      ST('mg-chill','Chill','rest',60,60,{handsOn:false}),
+    ]},
 ];
 const BUILTIN_TAGS={'r-potatoes':['side'],'r-turkey':['main'],'r-mash':['side'],'r-cinnamon':['dessert'],'r-greenbean':['side'],'r-mac':['side'],'r-dinnerrolls':['side']};
 function mergeBuiltins(s){
@@ -538,7 +623,11 @@ function mergeBuiltins(s){
     const have=s.recipes.find(r=>r.id===b.id);
     const copy=JSON.parse(JSON.stringify(b)); delete copy.v; if(!copy.tags)copy.tags=BUILTIN_TAGS[b.id]||[];
     if(!have){ if(!s.builtinSeen[b.id]) s.recipes.push(copy); }
-    else { if(!have.photo&&copy.photo) have.photo=copy.photo; if(!have.tags) have.tags=copy.tags||BUILTIN_TAGS[b.id]||[]; }
+    else {
+      if(!have.photo&&copy.photo) have.photo=copy.photo; if(!have.tags) have.tags=copy.tags||BUILTIN_TAGS[b.id]||[];
+      // a newer built-in version fills in a still-empty shell (never touches a recipe you've edited)
+      if((s.builtinSeen[b.id]||0)<b.v && !(have.ingredients||[]).length && !(have.steps||[]).length){ const keepPhoto=have.photo; Object.assign(have,copy); if(keepPhoto)have.photo=keepPhoto; }
+    }
     s.builtinSeen[b.id]=b.v;
   }
 }
