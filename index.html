@@ -229,7 +229,7 @@ ol.dir li{margin:0 0 10px}
 <div id="app"></div>
 <div id="modal-root"></div>
 <script>
-const FEAST_BUILD='2026-12-20-V7-SKIP';
+const FEAST_BUILD='2026-12-20-V8-SHARE';
 const LS_KEY='feast_tracker_v2', LS_V1='feast_tracker_v1';
 
 /* ---------- helpers ---------- */
@@ -966,6 +966,60 @@ function secHdr(key,title,pill){ const c=!!(S.ui.col||{})[key];
   return `<div class="sec-h" style="cursor:pointer;user-select:none" onclick="togSec('${key}')"><h2>${title}</h2>${pill?`<span class="pill" style="font-size:14px">${pill}</span>`:''}<span style="font-size:18px;color:var(--gravy);transition:transform .15s;display:inline-block;transform:rotate(${c?-90:0}deg)">▾</span></div>`; }
 const isCol=k=>!!(S.ui.col||{})[k];
 function togSec(k){ S.ui.col=S.ui.col||{}; S.ui.col[k]=!S.ui.col[k]; save(); render(); }
+/* ---------- share the menu as an image ---------- */
+async function shareMenu(){
+  const f=F(), serve=parseLocal(f.serveAt), D=dishCtx(f);
+  try{ await document.fonts.ready; }catch(e){}
+  const W=1080, P=72, disp='"Bagel Fat One", "Arial Rounded MT Bold", Georgia, serif', body='Nunito, -apple-system, "Helvetica Neue", Arial, sans-serif';
+  const groups={}; for(const d of D){ const t=d.r?tagOf(d.r):(d.m.tag||'other'); (groups[t]=groups[t]||[]).push(d); }
+  const order=[...TAGS.map(t=>t[0]),'other'].filter(t=>groups[t]);
+  const arr=arrivals(f), hc=headcount(f);
+  // measure
+  const c0=document.createElement('canvas').getContext('2d');
+  const wrap=(ctx,text,font,maxW)=>{ ctx.font=font; const words=String(text).split(' '); const lines=[]; let line=''; for(const w of words){ const t=line?line+' '+w:w; if(ctx.measureText(t).width>maxW&&line){lines.push(line);line=w;} else line=t; } if(line)lines.push(line); return lines; };
+  const rows=[]; let h=430;
+  for(const t of order){ rows.push({hdr:t}); h+=96; for(const d of groups[t]){ const who=d.brought&&d.guest?`brought by ${d.guest.name||'a guest'}`:''; const lines=wrap(c0,d.name,`800 44px ${body}`,W-2*P-110); rows.push({d,who,lines}); h+=lines.length*54+(who?40:0)+22; } }
+  if(!D.length)h+=120;
+  h+=230;
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=h; const x=cv.getContext('2d');
+  // background
+  x.fillStyle='#fff8e7'; x.fillRect(0,0,W,h);
+  x.fillStyle='#f0dfb8'; for(let yy=20;yy<h;yy+=36)for(let xx=(yy/36%2?38:20);xx<W;xx+=36){x.beginPath();x.arc(xx,yy,2.4,0,7);x.fill();}
+  // header band
+  const g=x.createLinearGradient(0,0,W,360); g.addColorStop(0,'#c8203b'); g.addColorStop(1,'#7a2e66');
+  x.fillStyle='#4a2c1d'; x.fillRect(0,0,W,370); x.fillStyle=g; x.fillRect(0,0,W,358);
+  x.textAlign='center'; x.fillStyle='#ffe2a0'; x.font=`700 30px ${body}`; x.fillText('YOU ARE CORDIALLY INVITED TO OVEREAT',W/2,92);
+  let tl=wrap(x,f.name,`86px ${disp}`,W-2*P); x.fillStyle='#ffc93c'; x.font=`86px ${disp}`; tl.slice(0,2).forEach((l,i)=>x.fillText(l,W/2,180+i*90));
+  const sub=`${fmtDay(serve)} · ${fmtTime(serve)}`; x.fillStyle='#fff'; x.font=`800 40px ${body}`; x.fillText(sub,W/2,tl.length>1?332:290);
+  if(tl.length<2){ x.font=`600 30px ${body}`; x.fillStyle='#ffd9e0'; x.fillText(arr.length?`Doors open around ${fmtTime(arr[0].at)} · ${hc} mouths to feed`:`${hc} mouths to feed`,W/2,338); }
+  // menu
+  let y=440; x.textAlign='left';
+  if(!D.length){ x.fillStyle='#8a6f5e'; x.font=`700 40px ${body}`; x.fillText('Menu coming soon. Bring an appetite.',P,y+40); y+=120; }
+  for(const r of rows){
+    if(r.hdr){ const T=TAGS.find(z=>z[0]===r.hdr)||['other','🎁','Also on the table']; y+=30;
+      x.fillStyle='#c8203b'; x.font=`52px ${disp}`; x.fillText(T[2].toUpperCase()==='DRINKS'?'Drinks':T[2],P+70,y+20); x.font=`46px ${body}`; x.fillText(T[1],P,y+18);
+      x.strokeStyle='#e8d5ad'; x.lineWidth=4; x.setLineDash([14,10]); x.beginPath(); x.moveTo(P,y+44); x.lineTo(W-P,y+44); x.stroke(); x.setLineDash([]); y+=66; continue; }
+    const d=r.d; x.font=`48px ${body}`;
+    if(d.emoji==='black-olive'){ try{ x.filter='grayscale(1) brightness(.38) contrast(1.4)'; }catch(e){} x.fillText('🫒',P+6,y+44); x.filter='none'; } else x.fillText(d.emoji||'🍽️',P+6,y+44);
+    x.fillStyle='#2b1a12'; x.font=`800 44px ${body}`; r.lines.forEach((l,i)=>x.fillText(l,P+90,y+42+i*54)); y+=r.lines.length*54;
+    if(r.who){ x.fillStyle='#7a2e66'; x.font=`italic 700 30px ${body}`; x.fillText('🎁 '+r.who,P+90,y+30); y+=40; }
+    y+=22;
+  }
+  // footer
+  y=h-170; x.fillStyle='#4a2c1d'; x.beginPath(); if(x.roundRect)x.roundRect(P,y,W-2*P,110,28); else x.rect(P,y,W-2*P,110); x.fill();
+  x.textAlign='center'; x.fillStyle='#ffc93c'; x.font=`40px ${disp}`; x.fillText('Stretchy pants strongly recommended',W/2,y+68);
+  x.fillStyle='#b59a83'; x.font=`600 24px ${body}`; x.fillText('made with Feast Tracker 🍗',W/2,h-26);
+  // deliver
+  const blob=await new Promise(res=>cv.toBlob(res,'image/jpeg',0.9));
+  const name=(f.name||'feast').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'')+'-menu.jpg';
+  const file=new File([blob],name,{type:'image/jpeg'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file],title:f.name}); return; }catch(e){ if(e&&e.name==='AbortError')return; } }
+  const url=URL.createObjectURL(blob);
+  modal(`<div class="sh"><h2>📸 The menu</h2><button class="btn sm ghost" onclick="closeModal()">Close</button></div>
+    <div class="small muted" style="margin-bottom:10px">Press and hold the picture → <b>Save to Photos</b> or <b>Share</b>.</div>
+    <img src="${url}" style="width:100%;border-radius:14px;border:2px solid var(--gravy)"><a class="btn" style="margin-top:12px;text-decoration:none" href="${url}" download="${esc(name)}">⬇️ Download</a>`);
+}
+
 function viewPlan(){
   const f=F(), serve=parseLocal(f.serveAt), hc=headcount(f), D=dishCtx(f);
   const others=f.guests.filter(g=>!g.host);
@@ -995,6 +1049,7 @@ function viewPlan(){
   ${isCol('menu')?'':`<div class="card">
     ${D.length?(()=>{ const g={}; for(const d of D){const t=d.r?tagOf(d.r):(d.m.tag||'other'); (g[t]=g[t]||[]).push(d);} return [...TAGS.map(t=>t[0]),'other'].filter(t=>g[t]).map(t=>{const T=TAGS.find(x=>x[0]===t)||['other','🎁','Other'];return `<div class="aisle" style="margin-top:10px">${T[1]} ${T[2]}</div>${g[t].map(menuItemHTML).join('')}`;}).join(''); })():`<div class="empty"><div class="big">🍽️</div>The table is tragically empty.<br>Add something buttery.</div>`}
     <div class="row wrap" style="margin-top:12px"><button class="btn sm" onclick="openPicker()">＋ From our recipes</button><button class="btn sm ghost" onclick="addBrought()">🎁 A guest is bringing…</button><button class="btn sm ghost" onclick="writeIn('')">✍️ Write in an item</button></div>
+    ${D.length?`<button class="btn butter" style="margin-top:14px;width:100%;justify-content:center" onclick="shareMenu()">📸 Share the menu with guests</button>`:''}
   </div>`}
   ${damageReport(f)}
   <div class="ver">Build ${FEAST_BUILD} · <a href="#" onclick="openBackup();return false">Backup</a></div>`;
