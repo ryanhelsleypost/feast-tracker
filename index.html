@@ -229,7 +229,7 @@ ol.dir li{margin:0 0 10px}
 <div id="app"></div>
 <div id="modal-root"></div>
 <script>
-const FEAST_BUILD='2026-12-20-V7-BLACK-OLIVE';
+const FEAST_BUILD='2026-12-20-V7-SKIP';
 const LS_KEY='feast_tracker_v2', LS_V1='feast_tracker_v1';
 
 /* ---------- helpers ---------- */
@@ -641,7 +641,7 @@ function mergeBuiltins(s){
     s.builtinSeen[b.id]=b.v;
   }
 }
-function blankStore(){ return {got:{},qty:{},where:{},extras:[]}; }
+function blankStore(){ return {got:{},qty:{},where:{},extras:[],hidden:{}}; }
 function newFeast(name,serveAt){ return {id:'f-'+uid(),name:name||'New Feast',serveAt:serveAt||'2026-12-25T15:00',ovens:1,menu:[],guests:[{id:uid(),name:'Us (the hosts)',count:4,host:true,arrive:''}],overrides:{},done:{},store:blankStore()}; }
 function seed(){
   const f=newFeast('Christmas Feast','2026-12-25T15:00');
@@ -791,7 +791,7 @@ const obj=x=>(x&&typeof x==='object'&&!Array.isArray(x))?x:{};
 function normalizeData(d){
   d.recipes=arr(d.recipes).map(r=>Object.assign(r,{ingredients:arr(r.ingredients),steps:arr(r.steps),directions:arr(r.directions),tags:arr(r.tags)}));
   d.feasts=arr(d.feasts).map(f=>{ f.menu=arr(f.menu); f.guests=arr(f.guests); f.overrides=obj(f.overrides); f.done=obj(f.done);
-    f.store=obj(f.store); f.store.got=obj(f.store.got); f.store.qty=obj(f.store.qty); f.store.where=obj(f.store.where); f.store.extras=arr(f.store.extras); return f; });
+    f.store=obj(f.store); f.store.got=obj(f.store.got); f.store.qty=obj(f.store.qty); f.store.where=obj(f.store.where); f.store.hidden=obj(f.store.hidden); f.store.extras=arr(f.store.extras); return f; });
   d.builtinSeen=obj(d.builtinSeen); return d;
 }
 function syncSet(st,msg){ SYNC.status=st; SYNC.msg=msg||''; const d=$('#syncdot'); if(d)d.style.background=syncColor(); if($('#sync-status'))$('#sync-status').innerHTML=syncStatusText(); }
@@ -1224,13 +1224,13 @@ function storeAgg(f){
   return Object.values(map);
 }
 function viewStore(){
-  const f=F(), all=storeAgg(f);
-  if(!all.length)return `<div class="empty"><div class="big">🛒</div>Put some dishes on the menu and the haul list builds itself.</div>`;
+  const f=F(), hid=f.store.hidden||{}, every=storeAgg(f), all=every.filter(m=>!hid[m.key]), skipped=every.filter(m=>hid[m.key]);
+  if(!every.length)return `<div class="empty"><div class="big">🛒</div>Put some dishes on the menu and the haul list builds itself.</div>`;
   const buy=all.filter(m=>!m.pantry), pantry=all.filter(m=>m.pantry);
   const got=buy.filter(m=>f.store.got[m.key]).length, pct=buy.length?Math.round(got/buy.length*100):0;
   let html=`<div class="card"><div class="row"><div class="grow"><div class="disp" style="font-size:22px;color:var(--gravy)">${got===buy.length&&buy.length?'Haul complete 🏆':'The Haul'}</div><div class="small muted">${got} of ${buy.length} grabbed${got===buy.length&&buy.length?' — your cart weighed more than you':''}</div></div>
     <button class="btn xs ghost" onclick="resetGot()">Uncheck all</button></div><div class="prog" style="margin-top:10px"><i style="width:${pct}%"></i></div>
-    <div class="small muted" style="margin-top:8px">Tap an amount to change it · tap a name to see which dishes need it</div></div>`;
+    <div class="small muted" style="margin-top:8px">Tap an amount to change it · tap a name to see which dishes need it, or to 🗑 skip it</div></div>`;
   for(const [sk,sn,se,sc] of STORES){
     const items=buy.filter(m=>m.store===sk);
     html+=`<div class="storehdr"><div class="logo" style="background:${sc}">${se}</div><h2>${sn}</h2><span class="pill">${items.filter(m=>!f.store.got[m.key]).length} left</span></div>`;
@@ -1241,6 +1241,8 @@ function viewStore(){
   }
   html+=`<button class="btn sm ghost" style="margin:4px 0 6px" onclick="addExtra()">＋ Add something else to the list</button>`;
   if(pantry.length)html+=`<div class="storehdr"><div class="logo" style="background:var(--butter)">🫙</div><h2>Check the pantry first</h2></div><div class="card" style="padding:4px 14px 8px">${pantry.sort((a,b)=>a.name.localeCompare(b.name)).map(storeItem).join('')}</div>`;
+  if(skipped.length)html+=`<div class="storehdr"><div class="logo" style="background:#e6dccb">🚫</div><h2>Skipping this time</h2><span class="pill">${skipped.length}</span></div>
+    <div class="card flat" style="padding:4px 14px 8px">${skipped.sort((a,b)=>a.name.localeCompare(b.name)).map(m=>`<div class="ing" style="align-items:center"><div class="grow" style="color:var(--mute);text-decoration:line-through">${esc(m.name)} <span class="tiny">${esc(m.amt||'')}</span></div><button class="btn xs ghost" onclick="unskip('${jsq(m.key)}')">↺ Put back</button></div>`).join('')}</div>`;
   return html;
 }
 function storeItem(m){
@@ -1250,8 +1252,10 @@ function storeItem(m){
       <div class="nm" onclick="toggleOpen('${k}')">${esc(m.name)}${m.optionalAll?' <span class="pill">optional</span>':''}${m.extra?' <span class="pill">added</span>':''}</div>
       <div class="amt ${ov?'ov':''}" onclick="editQty('${k}')">${esc(m.amt||'—')}${m.buy&&!ov?`<div class="buy">${esc(m.buy)}</div>`:''}${ov&&m.auto?`<div class="buy">recipe: ${esc(m.auto)}</div>`:''}</div>
       <select class="wh" onchange="setWhere('${k}',this.value)">${STORES.map(s=>`<option value="${s[0]}" ${m.store===s[0]?'selected':''}>${s[2]}</option>`).join('')}</select></div>
-    <div class="sub">${m.parts.map(p=>`<div><span>${emo(p.D.emoji)} ${esc(p.D.name)}${p.prep?' · '+esc(p.prep):''}</span><span>${p.q==null?'as needed':esc(qtyText(p.q,p.unit))}</span></div>`).join('')}${m.extra?`<div><span>Added by hand</span><button class="btn xs ghost" onclick="delExtra('${jsq(m.extra.id)}')">Remove</button></div>`:''}</div></div>`;
+    <div class="sub">${m.parts.map(p=>`<div><span>${emo(p.D.emoji)} ${esc(p.D.name)}${p.prep?' · '+esc(p.prep):''}</span><span>${p.q==null?'as needed':esc(qtyText(p.q,p.unit))}</span></div>`).join('')}${m.extra?`<div><span>Added by hand</span><button class="btn xs ghost" onclick="delExtra('${jsq(m.extra.id)}')">🗑 Remove</button></div>`:`<div style="justify-content:flex-end"><button class="btn xs ghost" onclick="skipItem('${k}')">🗑 Skip it — don't buy</button></div>`}</div></div>`;
 }
+function skipItem(k){ const f=F(); f.store.hidden=f.store.hidden||{}; f.store.hidden[k]=true; rerender(); }
+function unskip(k){ const f=F(); if(f.store.hidden)delete f.store.hidden[k]; rerender(); }
 function toggleOpen(k){ S.ui.openStore[k]=!S.ui.openStore[k]; rerender(); }
 function toggleGot(k){ const f=F(); f.store.got[k]=!f.store.got[k]; rerender(); }
 function setWhere(k,v){ F().store.where[k]=v; rerender(); }
@@ -1264,7 +1268,7 @@ function editQty(k){
     ${m.auto?`<div class="small muted" style="margin-bottom:8px">The recipes call for <b>${esc(m.auto)}</b>.</div>`:''}
     <div class="fld"><label>How much are we actually buying?</label><input id="qty-in" value="${esc(m.amt||'')}" placeholder="e.g. 4 sticks"></div>
     <div class="row wrap" style="margin-bottom:14px">${go(1.5)}${go(2)}</div>
-    <div class="row"><button class="btn" onclick="saveQty('${jsq(k)}')">Save</button>${m.auto?`<button class="btn ghost" onclick="delete F().store.qty['${jsq(k)}'];closeModal();rerender()">Back to recipe amount</button>`:''}</div>`);
+    <div class="row wrap"><button class="btn" onclick="saveQty('${jsq(k)}')">Save</button>${k.startsWith('x:')?'':`<button class="btn ghost" onclick="closeModal();skipItem('${jsq(k)}')">🗑 Don't buy it</button>`}${m.auto?`<button class="btn ghost" onclick="delete F().store.qty['${jsq(k)}'];closeModal();rerender()">Back to recipe amount</button>`:''}</div>`);
   setTimeout(()=>{const i=$('#qty-in'); i&&i.select();},50);
 }
 function saveQty(k){ const v=$('#qty-in').value.trim(), f=F(); if(k.startsWith('x:')){ const x=f.store.extras.find(e=>'x:'+e.id===k); if(x)x.qty=v; } else if(v)f.store.qty[k]=v; else delete f.store.qty[k]; closeModal(); rerender(); }
