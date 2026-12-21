@@ -4,156 +4,252 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Feast Tracker</title>
-<meta name="theme-color" content="#1f3a2e">
+<meta name="theme-color" content="#4a2c1d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Feast">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{
-  --pine:#1f3a2e; --pine2:#2b5240; --cran:#a4243b; --cran2:#c7354f; --gold:#d9a441;
-  --cream:#fbf6ec; --paper:#fffdf8; --ink:#2a2420; --mute:#7a6f64; --line:#e8dfcf;
-  --ok:#2f7d4f; --warn:#b7791f; --bad:#b42318;
-  --r:14px;
+  --gravy:#4a2c1d; --gravy2:#6b4430; --cran:#c8203b; --cran2:#e2425b; --butter:#ffc93c; --butterlt:#fff1c4;
+  --bg:#fff8e7; --card:#fffdf6; --pickle:#4f8a34; --plum:#7a2e66; --ink:#2b1a12; --mute:#8a6f5e; --line:#ecdcc0;
+  --ok:#3d8b37; --warn:#c27a00; --bad:#c8203b;
+  --r:18px; --sh:3px 3px 0 var(--gravy);
+  --disp:"Bagel Fat One","Arial Rounded MT Bold",Georgia,serif;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:700;margin:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Nunito,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{background-image:radial-gradient(#f3e3c0 1.2px,transparent 1.2px);background-size:22px 22px}
+h1,h2,.disp{font-family:var(--disp);font-weight:400;margin:0;letter-spacing:.2px}
+h3{margin:0;font-weight:800}
 button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
-input,select,textarea{font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 10px;width:100%}
+input,select,textarea{font:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:12px;padding:9px 10px;width:100%}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--butter)}
 textarea{min-height:120px;resize:vertical}
-label{font-size:13px;color:var(--mute);display:block;margin:0 0 4px}
-.hdr{position:sticky;top:0;z-index:20;background:var(--pine);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;display:flex;align-items:center;gap:12px}
+label{font-size:13px;color:var(--mute);display:block;margin:0 0 4px;font-weight:600}
+a{color:var(--cran)}
+
+/* header + top toolbar */
+.hdr{position:sticky;top:0;z-index:20;background:var(--gravy);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 14px 0;box-shadow:0 3px 0 rgba(0,0,0,.15)}
+.hdr .top{display:flex;align-items:center;gap:10px;max-width:980px;margin:0 auto}
 .hdr .t{flex:1;min-width:0}
-.hdr h1{font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hdr .sub{font-size:13px;opacity:.8}
-.hdr .gear{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.12);font-size:19px}
-main{padding:14px 14px calc(env(safe-area-inset-bottom) + 92px);max-width:760px;margin:0 auto}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--paper);border-top:1px solid var(--line);display:flex;padding:6px 6px calc(env(safe-area-inset-bottom) + 6px)}
-.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mute);padding:6px 0;border-radius:10px}
-.tabs button .i{font-size:21px;line-height:1}
-.tabs button.on{color:var(--cran);background:#f7ebe9;font-weight:600}
-.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:0 0 12px}
+.hdr h1{font-size:25px;color:var(--butter);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.1}
+.hdr .sub{font-size:13px;opacity:.9}
+.hdr .cd{background:var(--cran);border-radius:12px;padding:5px 10px;text-align:center;line-height:1.1;flex:none}
+.hdr .cd b{font-family:var(--disp);font-weight:400;font-size:17px;display:block}
+.hdr .cd span{font-size:10px;text-transform:uppercase;letter-spacing:.08em;opacity:.9}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 0 10px;max-width:980px;margin:0 auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-weight:800;font-size:12px;color:#f5e6d3;padding:6px 4px;border-radius:14px;border-radius:999px;background:rgba(255,255,255,.08);white-space:nowrap}
+.tabs button.on{background:var(--butter);color:var(--gravy)}
+main{padding:16px 14px calc(env(safe-area-inset-bottom) + 40px);max-width:980px;margin:0 auto}
+
+/* cards & bits */
+.card{background:var(--card);border:2px solid var(--gravy);border-radius:var(--r);padding:14px;margin:0 0 14px;box-shadow:var(--sh)}
+.card.flat{box-shadow:none;border-color:var(--line)}
 .row{display:flex;align-items:center;gap:10px}
+.wrap{flex-wrap:wrap}
 .grow{flex:1;min-width:0}
 .muted{color:var(--mute)}
 .small{font-size:13px}
-.btn{background:var(--cran);color:#fff;border-radius:999px;padding:9px 16px;font-weight:600}
-.btn.ghost{background:transparent;color:var(--cran);border:1.5px solid var(--cran)}
-.btn.pine{background:var(--pine)}
-.btn.sm{padding:6px 12px;font-size:14px}
-.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:2px 8px;border-radius:999px;background:#efe8da;color:#5d5248;white-space:nowrap}
-.chip.hand{background:#fde9d7;color:#8a4b12}
-.chip.off{background:#e4efe8;color:#2b5d40}
-.chip.oven{background:#fbe0e3;color:var(--cran)}
+.tiny{font-size:11px}
+.btn{background:var(--cran);color:#fff;border-radius:999px;padding:9px 16px;font-weight:800;border:2px solid var(--gravy);box-shadow:2px 2px 0 var(--gravy);display:inline-flex;align-items:center;gap:6px}
+.btn:active{transform:translate(2px,2px);box-shadow:none}
+.btn.ghost{background:var(--card);color:var(--gravy)}
+.btn.butter{background:var(--butter);color:var(--gravy)}
+.btn.gravy{background:var(--gravy);color:var(--butter)}
+.btn.sm{padding:5px 12px;font-size:14px}
+.btn.xs{padding:3px 9px;font-size:12px;box-shadow:1px 1px 0 var(--gravy)}
+.sec-h{display:flex;align-items:center;gap:10px;margin:22px 2px 10px}
+.sec-h h2{font-size:24px;color:var(--gravy);flex:1}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:#f3e6cc;color:var(--gravy2);white-space:nowrap}
+.chip.hand{background:var(--butterlt);color:#7a5200}
+.chip.off{background:#e3f0da;color:#2f5f1e}
+.chip.oven{background:#fde0e4;color:var(--cran)}
 .chip.lock{background:var(--cran);color:#fff}
-.chip.ahead{background:#e7e6f7;color:#3f3a8c}
-.banner{border-radius:var(--r);padding:12px 14px;margin:0 0 12px;font-size:14px}
-.banner.bad{background:#fdecea;border:1px solid #f4c1bb;color:#7a1d12}
-.banner.warn{background:#fff6e0;border:1px solid #f0d79b;color:#6b4a0b}
-.banner.good{background:#e8f4ec;border:1px solid #bcdcc7;color:#1f5133}
+.chip.ahead{background:#efe0f0;color:var(--plum)}
+.chip.gift{background:#efe0f0;color:var(--plum)}
+.banner{border-radius:16px;padding:12px 14px;margin:0 0 12px;font-size:14px;border:2px solid}
+.banner.bad{background:#fff0f1;border-color:#f3a7b2;color:#7d0f22}
+.banner.warn{background:#fff6dc;border-color:#f2cf75;color:#6b4800}
+.banner.good{background:#ecf6e5;border-color:#b6d9a2;color:#2a5319}
 .banner b{display:block;margin-bottom:2px}
-.dayhdr{display:flex;align-items:baseline;gap:8px;margin:18px 2px 8px}
-.dayhdr h2{font-size:19px}
-.step{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
-.step:first-child{border-top:0}
-.step .tm{width:80px;flex:none;font-weight:700;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.step .tm .e{display:block;font-weight:400;font-size:12px;color:var(--mute)}
-.step .bd{flex:1;min-width:0}
-.step .nm{font-weight:600}
-.step .dn{font-size:13px;color:var(--mute)}
-.step .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
-.step.done .nm{text-decoration:line-through;opacity:.55}
-.ck{width:28px;height:28px;flex:none;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:15px;color:#fff}
-.ck.on{background:var(--ok);border-color:var(--ok)}
-.servecard{background:linear-gradient(135deg,var(--cran),#7d1a2d);color:#fff;border:0}
-.servecard .big{font-family:Georgia,serif;font-size:26px;font-weight:700}
-.oven{margin-top:10px}
-.oven .lane{position:relative;height:30px;background:#f1ebdf;border-radius:8px;overflow:hidden}
-.oven .blk{position:absolute;top:0;bottom:0;border-radius:6px;font-size:11px;color:#fff;display:flex;align-items:center;padding:0 6px;white-space:nowrap;overflow:hidden}
-.oven .ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-top:3px}
-.dish{display:flex;gap:12px;align-items:center}
-.dish .ph{width:64px;height:64px;border-radius:12px;background:#efe3cf center/cover;flex:none;display:grid;place-items:center;font-size:28px}
-.dish h3{font-size:18px}
-.hero{height:190px;border-radius:var(--r);background:var(--pine2) center/cover;position:relative;margin-bottom:12px;display:flex;align-items:flex-end;overflow:hidden}
-.hero .ov{background:linear-gradient(transparent,rgba(0,0,0,.65));color:#fff;padding:40px 14px 12px;width:100%}
-.hero h2{font-size:26px}
-.meta{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
-.meta .k{color:var(--mute)}
-.seg{display:flex;background:#efe8da;border-radius:999px;padding:3px;gap:2px}
-.seg button{flex:1;padding:7px 4px;border-radius:999px;font-size:14px;font-weight:600;color:#5d5248}
-.seg button.on{background:var(--paper);color:var(--cran);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.ing{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
-.ing:first-child{border-top:0}
-.ing .q{width:96px;flex:none;font-weight:700}
-ol.dir{padding-left:22px;margin:0}
-ol.dir li{margin:0 0 10px}
-.sec h3{font-size:17px;margin:0 0 8px;color:var(--pine)}
-.store-sec{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:700;margin:16px 4px 6px}
-.si{border-top:1px solid var(--line)}
-.si:first-child{border-top:0}
-.si .top{display:flex;align-items:center;gap:10px;padding:10px 0}
-.si .nm{flex:1;min-width:0}
-.si .amt{font-weight:700;text-align:right}
-.si .buy{font-size:12px;color:var(--mute);font-weight:400}
-.si .car{width:22px;color:var(--mute);transition:transform .15s}
-.si.open .car{transform:rotate(90deg)}
-.si .sub{display:none;padding:0 0 10px 38px}
-.si.open .sub{display:block}
-.si .sub div{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);padding:3px 0}
-.si.got .nm,.si.got .amt{text-decoration:line-through;opacity:.5}
-.now{background:var(--pine);color:#fff;border:0}
-.now .lbl{font-size:12px;letter-spacing:.1em;text-transform:uppercase;opacity:.75}
-.now .big{font-family:Georgia,serif;font-size:24px;font-weight:700;margin:4px 0}
-.cd{font-variant-numeric:tabular-nums;font-weight:700;color:var(--gold)}
-.modal{position:fixed;inset:0;z-index:50;background:rgba(20,15,10,.45);display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:var(--cream);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 20px)}
-.sheet .sh{display:flex;align-items:center;gap:10px;margin-bottom:12px;position:sticky;top:-16px;background:var(--cream);padding:6px 0;z-index:2}
-.sheet .sh h2{flex:1;font-size:20px}
+.pill{display:inline-block;background:var(--butterlt);border-radius:8px;padding:1px 8px;font-size:12px;font-weight:700;color:var(--gravy)}
+.empty{text-align:center;padding:30px 10px;color:var(--mute)}
+.empty .big{font-size:44px}
+.ver{text-align:center;font-size:11px;color:var(--mute);margin-top:24px}
+.seg{display:flex;background:#f3e6cc;border-radius:999px;padding:3px;gap:2px}
+.seg button{flex:1;padding:6px 6px;border-radius:999px;font-size:14px;font-weight:800;color:var(--gravy2)}
+.seg button.on{background:var(--gravy);color:var(--butter)}
+.seg.sm button{font-size:12px;padding:4px 6px}
+
+/* plan */
+.hero-plan{background:linear-gradient(135deg,var(--cran),var(--plum));color:#fff}
+.hero-plan .big{font-family:var(--disp);font-size:30px;line-height:1.1}
+.hero-plan input,.hero-plan select{background:rgba(255,255,255,.95)}
+.hero-plan label{color:#ffe2e8}
 .f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .f3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .fld{margin-bottom:10px}
-.erow{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}
-.erow .tools{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
-.erow .tools button{font-size:13px;padding:4px 10px;border-radius:8px;background:#efe8da}
-.tg{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ink);margin:0}
+.guest{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:2px dashed var(--line)}
+.guest:first-of-type{border-top:0}
+.guest .gb{flex:1;min-width:0}
+.guest .gb .row{margin-top:6px;gap:6px}
+.guest input{padding:7px 8px}
+.guest .lb{font-size:11px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;border:2px solid var(--gravy)}
+.x{width:30px;height:30px;border-radius:50%;background:#f3e6cc;color:var(--gravy);font-weight:800}
+.mi{border-top:2px dashed var(--line);padding:12px 0}
+.mi:first-of-type{border-top:0;padding-top:2px}
+.mi .nm{font-weight:800;font-size:17px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{background:var(--butterlt);border-radius:14px;padding:10px;text-align:center}
+.stat b{font-family:var(--disp);font-weight:400;font-size:24px;color:var(--gravy);display:block;line-height:1.1}
+.stat span{font-size:12px;color:var(--gravy2);font-weight:700}
+.pants{margin-top:10px;background:var(--gravy);color:var(--butter);border-radius:14px;padding:10px 12px;font-weight:800;text-align:center}
+
+/* timeline list */
+.dayhdr{display:flex;align-items:baseline;gap:8px;margin:20px 2px 10px}
+.dayhdr h2{font-size:22px;color:var(--gravy)}
+.step{display:flex;gap:12px;padding:12px 0;border-top:2px dashed var(--line)}
+.step:first-child{border-top:0}
+.step .tm{width:80px;flex:none;font-weight:800;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.step .tm .e{display:block;font-weight:600;font-size:12px;color:var(--mute)}
+.step .bd{flex:1;min-width:0}
+.step .nm{font-weight:800}
+.step .dn{font-size:13px;color:var(--mute)}
+.step .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.step.done .nm{text-decoration:line-through;opacity:.5}
+.step.arr .nm{color:var(--plum)}
+.ck{width:30px;height:30px;flex:none;border-radius:50%;border:2.5px solid var(--gravy);background:#fff;display:grid;place-items:center;font-size:16px;font-weight:800;color:#fff}
+.ck.on{background:var(--pickle)}
+.servebar{background:var(--gravy);color:var(--butter);border-radius:14px;padding:10px 14px;font-family:var(--disp);font-size:20px;display:flex;justify-content:space-between;margin-top:8px}
+
+/* gantt */
+.gantt{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:14px;background:#fff;border:2px solid var(--line);margin-bottom:12px}
+.g-in{position:relative}
+.g-row{display:flex;align-items:stretch;min-height:38px;border-top:1px solid #f3ead8}
+.g-row.hd{min-height:26px;border-top:0;background:#fbf3e2}
+.g-lbl{position:sticky;left:0;z-index:3;width:88px;flex:none;background:#fffaf0;border-right:2px solid var(--line);font-size:12px;font-weight:800;padding:4px 8px;display:flex;align-items:center;line-height:1.15;overflow:hidden}
+.g-tr{position:relative;flex:none}
+.g-tick{position:absolute;top:0;bottom:0;border-left:1px dashed #eadfc8;font-size:10px;font-weight:800;color:var(--mute);padding:5px 0 0 3px}
+.g-bar{position:absolute;top:6px;bottom:6px;border-radius:9px;font-size:11px;font-weight:800;padding:0 6px;display:flex;align-items:center;white-space:nowrap;overflow:hidden;border:1.5px solid rgba(0,0,0,.25)}
+.g-bar.prep{background:var(--butter);color:var(--gravy)}
+.g-bar.oven{background:var(--cran);color:#fff}
+.g-bar.preheat{background:#f6a7b4;color:#7d0f22}
+.g-bar.rest{background:var(--pickle);color:#fff}
+.g-bar.stove{background:var(--plum);color:#fff}
+.g-bar.other{background:#b9a58f;color:#fff}
+.g-bar.buffer{background:repeating-linear-gradient(45deg,#c9a3c3,#c9a3c3 6px,#b98fb2 6px,#b98fb2 12px);color:#fff}
+.g-bar.done{opacity:.35}
+.g-row.gs{min-height:48px}
+.g-pin{position:absolute;top:4px;transform:translateX(-50%);font-size:11px;font-weight:800;background:var(--plum);color:#fff;border-radius:8px;padding:2px 6px;white-space:nowrap;z-index:2}
+.g-serve{position:absolute;top:0;bottom:0;width:3px;background:var(--gravy);z-index:2}
+.g-serve span{position:absolute;top:2px;left:5px;font-size:10px;font-weight:800;background:var(--gravy);color:var(--butter);padding:1px 5px;border-radius:6px;white-space:nowrap}
+.g-now{position:absolute;top:0;bottom:0;width:2px;background:var(--cran2);z-index:2}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:11px;font-weight:700;color:var(--mute);margin:-4px 2px 12px}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+
+/* recipes */
+.dish{display:flex;gap:12px;align-items:center;cursor:pointer}
+.dish .ph{width:66px;height:66px;border-radius:14px;background:var(--butterlt) center/cover;flex:none;display:grid;place-items:center;font-size:30px;border:2px solid var(--gravy)}
+.dish h3{font-size:18px}
+.newcard{border-style:dashed;background:var(--butterlt);text-align:center;cursor:pointer}
+.newcard .big{font-size:36px}
+.hero{height:200px;border-radius:var(--r);background:var(--gravy2) center/cover;position:relative;margin-bottom:14px;display:flex;align-items:flex-end;overflow:hidden;border:2px solid var(--gravy);box-shadow:var(--sh)}
+.hero .ov{background:linear-gradient(transparent,rgba(30,15,8,.8));color:#fff;padding:40px 14px 12px;width:100%}
+.hero h2{font-size:30px;color:var(--butter)}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
+.meta .k{color:var(--mute);font-weight:700}
+.ing{display:flex;gap:10px;padding:7px 0;border-top:2px dashed var(--line)}
+.ing:first-child{border-top:0}
+.ing .q{width:100px;flex:none;font-weight:800}
+ol.dir{padding-left:22px;margin:0}
+ol.dir li{margin:0 0 10px}
+.sec h3{font-size:18px;margin:0 0 8px;color:var(--cran);font-family:var(--disp);font-weight:400}
+
+/* store */
+.storehdr{display:flex;align-items:center;gap:10px;margin:22px 2px 8px}
+.storehdr .logo{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;border:2px solid var(--gravy);flex:none}
+.storehdr h2{font-size:22px;flex:1;color:var(--gravy)}
+.aisle{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);font-weight:800;margin:10px 0 2px}
+.si{border-top:2px dashed var(--line)}
+.si:first-child{border-top:0}
+.si .top{display:flex;align-items:center;gap:10px;padding:10px 0}
+.si .nm{flex:1;min-width:0;font-weight:700;cursor:pointer}
+.si .amt{font-weight:800;text-align:right;background:var(--butterlt);border-radius:10px;padding:4px 8px;cursor:pointer;max-width:46%}
+.si .amt.ov{background:#ffe0a3;outline:2px solid var(--butter)}
+.si .buy{font-size:11px;color:var(--gravy2);font-weight:700}
+.si .wh{width:auto;padding:4px 6px;font-size:12px;border-radius:9px;font-weight:700}
+.si .sub{display:none;padding:0 0 10px 40px}
+.si.open .sub{display:block}
+.si .sub div{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);padding:3px 0;gap:10px}
+.si.got .nm,.si.got .amt{text-decoration:line-through;text-decoration-thickness:2.5px;text-decoration-color:var(--cran);opacity:.5}
+.prog{height:12px;background:#f3e6cc;border-radius:999px;overflow:hidden;border:2px solid var(--gravy)}
+.prog i{display:block;height:100%;background:var(--pickle)}
+
+/* cook */
+.now{background:var(--gravy);color:#fff}
+.now .lbl{font-size:12px;letter-spacing:.1em;text-transform:uppercase;opacity:.75;font-weight:800}
+.now .big{font-family:var(--disp);font-size:28px;margin:4px 0;color:var(--butter);line-height:1.1}
+.cdn{font-variant-numeric:tabular-nums;font-weight:800;color:var(--butter)}
+
+/* modals */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(43,26,18,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 20px);border:2px solid var(--gravy);border-bottom:0}
+.sheet .sh{display:flex;align-items:center;gap:8px;margin-bottom:12px;position:sticky;top:-16px;background:var(--bg);padding:8px 0;z-index:5}
+.sheet .sh h2{flex:1;font-size:22px;color:var(--gravy)}
+.erow{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px}
+.tools button{font-size:13px;padding:4px 10px;border-radius:8px;background:#f3e6cc;font-weight:800}
+.tg{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ink);margin:0;font-weight:600}
 .tg input{width:auto}
-.empty{text-align:center;padding:40px 10px;color:var(--mute)}
-.ver{text-align:center;font-size:11px;color:var(--mute);margin-top:20px}
-.pill{display:inline-block;background:#efe8da;border-radius:8px;padding:2px 8px;font-size:12px}
+.steps-nav{display:flex;gap:4px;margin-bottom:14px}
+.steps-nav button{flex:1;padding:8px 2px;border-radius:12px;font-size:12px;font-weight:800;background:#f3e6cc;color:var(--gravy2);line-height:1.15}
+.steps-nav button.on{background:var(--gravy);color:var(--butter)}
+.pick{display:flex;align-items:center;gap:10px;padding:10px;border:2px solid var(--line);border-radius:14px;margin-bottom:8px;background:var(--card);cursor:pointer}
+.pick.on{border-color:var(--gravy);background:var(--butterlt)}
+@media (min-width:700px){ .hdr h1{font-size:30px} }
 </style>
 </head>
 <body>
 <div id="app"></div>
 <div id="modal-root"></div>
 <script>
-const FEAST_BUILD='2026-12-20-V1';
-const LS_KEY='feast_tracker_v1';
+const FEAST_BUILD='2026-12-20-V2-GRAVY';
+const LS_KEY='feast_tracker_v2', LS_V1='feast_tracker_v1';
 
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const jsq=s=>esc(String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"));
 const pad=n=>String(n).padStart(2,'0');
-const MIN=60000, DAY=86400000;
-function parseLocal(s){ if(!s)return null; const [d,t='00:00']=s.split('T'); const [y,m,dd]=d.split('-').map(Number); const [h,mi]=t.split(':').map(Number); return new Date(y,m-1,dd,h,mi).getTime(); }
+const MIN=60000, HR=3600000, DAY=86400000;
+function parseLocal(s){ if(!s)return null; const [d,t='00:00']=s.split('T'); const [y,m,dd]=d.split('-').map(Number); const [h,mi]=t.split(':').map(Number); return new Date(y,m-1,dd,h||0,mi||0).getTime(); }
 function toLocalInput(ms){ const d=new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function toTime(ms){ const d=new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
 function fmtTime(ms){ const d=new Date(ms); let h=d.getHours(),m=d.getMinutes(); const ap=h>=12?'PM':'AM'; h=h%12||12; return `${h}:${pad(m)} ${ap}`; }
+function fmtHr(ms){ const d=new Date(ms); let h=d.getHours(); const ap=h>=12?'p':'a'; h=h%12||12; return h+ap; }
 function fmtDay(ms){ return new Date(ms).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}); }
 function fmtShortDay(ms){ return new Date(ms).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}); }
 function dayKey(ms){ const d=new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
 function fmtDur(min){ min=Math.round(min); if(min<60)return `${min} min`; const h=Math.floor(min/60),m=min%60; return m?`${h} hr ${m} min`:`${h} hr`; }
 function fmtCountdown(ms){ if(ms<0)ms=0; const t=Math.round(ms/MIN); const d=Math.floor(t/1440),h=Math.floor(t%1440/60),m=t%60; if(d)return `${d}d ${h}h`; if(h)return `${h}h ${m}m`; return `${m}m`; }
+const AV_COLORS=['#c8203b','#7a2e66','#4f8a34','#d98a00','#2f6f8f','#6b4430','#b8336a','#3d7a6b'];
+const LANE_EMO=['🥔','🦃','🥧','🍞','🥗','🍠','🧀','🍖'];
 
 /* ---------- quantities & units ---------- */
-const UNIT={ // family, factor to base
-  tsp:['vol',1], tbsp:['vol',3], cup:['vol',48], pint:['vol',96], quart:['vol',192], gal:['vol',768], 'fl oz':['vol',6],
-  oz:['wt',1], lb:['wt',16], g:['wt',1/28.3495], kg:['wt',35.274],
-};
+const UNIT={ tsp:['vol',1], tbsp:['vol',3], cup:['vol',48], pint:['vol',96], quart:['vol',192], gal:['vol',768], 'fl oz':['vol',6],
+  oz:['wt',1], lb:['wt',16], g:['wt',1/28.3495], kg:['wt',35.274] };
 const UNIT_LIST=['','each','tsp','tbsp','cup','fl oz','pint','quart','gal','oz','lb','g','kg','stick','block','bunch','clove','can','package','pinch'];
 const SECTIONS=['Produce','Meat & Seafood','Dairy & Eggs','Bakery','Pantry','Spices','Frozen','Drinks','Other'];
+const STORES=[['stater','Stater Bros','🛒','#e2425b'],['costco','Costco','📦','#2f6f8f'],['other','Other','🏪','#7a2e66']];
+const storeName=k=>(STORES.find(s=>s[0]===k)||STORES[2])[1];
 function fracStr(n){
   if(n==null||isNaN(n))return '';
   const neg=n<0; n=Math.abs(n);
@@ -174,469 +270,613 @@ function parseQty(s){
     if(uni[p]!=null){tot+=uni[p];any=true;continue;}
     if(/^\d+\/\d+$/.test(p)){const [a,b]=p.split('/').map(Number); if(b){tot+=a/b;any=true;} continue;}
     if(/^\d*\.?\d+$/.test(p)){tot+=parseFloat(p);any=true;continue;}
+    break;
   }
   return any?tot:null;
 }
-function plural(unit,q){ if(!unit||unit==='each')return ''; const nopl=['tsp','tbsp','oz','lb','g','kg','fl oz','gal']; if(nopl.includes(unit)||q<=1)return unit; if(unit==='pinch')return 'pinches'; return unit+'s'; }
+function plural(unit,q){ if(!unit||unit==='each')return ''; const nopl=['tsp','tbsp','oz','lb','g','kg','fl oz','gal']; if(nopl.includes(unit)||q<=1)return unit; if(unit==='pinch')return 'pinches'; if(unit==='bunch')return 'bunches'; return unit+'s'; }
 function qtyText(q,unit){ if(q==null)return ''; return `${fracStr(q)} ${plural(unit,q)}`.trim(); }
-function bestUnit(fam,base){ // base in tsp or oz
-  if(fam==='wt'){ return base>=16?[base/16,'lb']:[base,'oz']; }
-  if(base>=12)return [base/48,'cup']; if(base>=3)return [base/3,'tbsp']; return [base,'tsp'];
-}
+function bestUnit(fam,base){ if(fam==='wt'){ return base>=16?[base/16,'lb']:[base,'oz']; } if(base>=12)return [base/48,'cup']; if(base>=3)return [base/3,'tbsp']; return [base,'tsp']; }
 
-/* ---------- state ---------- */
-let S;
-function seed(){
-  const potId='dish-potatoes';
+/* ---------- seed & state ---------- */
+function seedRecipe(){
   return {
-    feast:{name:'Christmas Feast',serveAt:'2026-12-25T15:00',ovens:1},
-    dishes:[{
-      id:potId,name:'Potatoes Au Ryan',category:'Side Dish',emoji:'🥔',photo:'',
-      source:'https://www.onceuponachef.com',rating:5,
-      yieldQty:2,yieldUnit:'pan',batch:1,ovenSolo:true,readyOffset:0,
-      notes:'Ryan\'s version: way cheesier than the original card, and it bakes 2 hrs covered no matter what the card says. 1× = 2 pans (last year\'s 10 lb batch made 6 — too much).',
-      ingredients:[
-        {id:uid(),qty:null,unit:'',name:'Butter',prep:'to grease the pans',section:'Dairy & Eggs',pantry:false},
-        {id:uid(),qty:3.5,unit:'lb',name:'Russet potatoes',prep:'peeled, sliced very thin',section:'Produce'},
-        {id:uid(),qty:2,unit:'tsp',name:'Salt',prep:'',section:'Spices',pantry:true},
-        {id:uid(),qty:1/3,unit:'tsp',name:'Black pepper',prep:'freshly ground',section:'Spices',pantry:true},
-        {id:uid(),qty:2+2/3,unit:'lb',name:'Sharp cheddar',prep:'shredded',section:'Dairy & Eggs',packSize:2,packUnit:'lb',packName:'block'},
-        {id:uid(),qty:1+1/3,unit:'lb',name:'Gruyère',prep:'shredded',section:'Dairy & Eggs',packSize:2,packUnit:'lb',packName:'block'},
-        {id:uid(),qty:3,unit:'cup',name:'Heavy cream',prep:'',section:'Dairy & Eggs',packSize:1,packUnit:'pint',packName:'carton'},
-        {id:uid(),qty:1,unit:'bunch',name:'Fresh thyme',prep:'for serving',section:'Produce',optional:true},
-      ],
-      directions:[
-        'Heat the oven to 350°F with a rack in the middle. Butter both baking dishes.',
-        'Peel the potatoes and slice them very thin.',
-        'In a big bowl, toss the slices with the salt and pepper until evenly coated.',
-        'In each dish, lay down a layer of overlapping potato slices, then a quarter of that dish\'s cheese, then a quarter of its cream. Repeat until you have 4 layers; pour any leftover cream over the top.',
-        'Cover and bake for 2 hours.',
-        'Uncover and bake 15–30 minutes more, until a knife slides through easily and the top is golden.',
-        'Let the dishes rest on the counter about 10 minutes. Scatter fresh thyme over the top if using, and serve.',
-      ],
-      steps:[
-        {id:'s-shred',name:'Shred the cheddar and Gruyère',kind:'prep',min:35,max:35,handsOn:true,scales:true,timing:'ahead',aheadDay:-1,aheadTime:'19:00',aheadMaxDays:3,note:'Bag it and refrigerate.'},
-        {id:'s-slice',name:'Peel and slice potatoes',kind:'prep',min:25,max:25,handsOn:true,scales:true,timing:'seq'},
-        {id:'s-sp',name:'Toss with salt and pepper',kind:'prep',min:10,max:10,handsOn:true,scales:true,timing:'seq'},
-        {id:'s-layer',name:'Layer into pans',kind:'prep',min:20,max:45,handsOn:true,scales:true,timing:'seq'},
-        {id:'s-pre',name:'Preheat oven to 350°F',kind:'preheat',min:15,max:15,handsOn:false,scales:false,timing:'parallel',temp:350},
-        {id:'s-bake1',name:'Bake, covered',kind:'oven',min:120,max:120,handsOn:false,scales:false,timing:'seq',temp:350},
-        {id:'s-bake2',name:'Uncover and bake until golden',kind:'oven',min:15,max:30,handsOn:false,scales:false,timing:'seq',temp:350},
-        {id:'s-rest',name:'Rest on the counter, add thyme',kind:'rest',min:10,max:10,handsOn:false,scales:false,timing:'seq'},
-      ],
-    }],
-    overrides:{}, // stepKey -> 'YYYY-MM-DDTHH:MM'
-    done:{},      // stepKey -> true
-    got:{},       // store key -> true
-    ui:{tab:'timeline',openStore:{},previewAt:''},
+    id:'r-potatoes',name:'Potatoes Au Ryan',category:'Side Dish',emoji:'🥔',photo:'',
+    source:'https://www.onceuponachef.com',rating:5,yieldQty:2,yieldUnit:'pan',ovenSolo:true,readyOffset:0,
+    notes:'Ryan\'s version: way cheesier than the original card, and it bakes 2 hrs covered no matter what the card says. 1× = 2 pans (last year\'s 10 lb batch made 6 — too much).',
+    ingredients:[
+      {id:uid(),qty:null,unit:'',name:'Butter',prep:'to grease the pans',section:'Dairy & Eggs',store:'stater'},
+      {id:uid(),qty:3.5,unit:'lb',name:'Russet potatoes',prep:'peeled, sliced very thin',section:'Produce',store:'stater'},
+      {id:uid(),qty:2,unit:'tsp',name:'Salt',prep:'',section:'Spices',pantry:true,store:'stater'},
+      {id:uid(),qty:1/3,unit:'tsp',name:'Black pepper',prep:'freshly ground',section:'Spices',pantry:true,store:'stater'},
+      {id:uid(),qty:2+2/3,unit:'lb',name:'Sharp cheddar',prep:'shredded',section:'Dairy & Eggs',packSize:2,packUnit:'lb',packName:'block',store:'costco'},
+      {id:uid(),qty:1+1/3,unit:'lb',name:'Gruyère',prep:'shredded',section:'Dairy & Eggs',packSize:2,packUnit:'lb',packName:'block',store:'costco'},
+      {id:uid(),qty:3,unit:'cup',name:'Heavy cream',prep:'',section:'Dairy & Eggs',packSize:1,packUnit:'pint',packName:'carton',store:'stater'},
+      {id:uid(),qty:1,unit:'bunch',name:'Fresh thyme',prep:'for serving',section:'Produce',optional:true,store:'stater'},
+    ],
+    directions:[
+      'Heat the oven to 350°F with a rack in the middle. Butter both baking dishes.',
+      'Peel the potatoes and slice them very thin.',
+      'In a big bowl, toss the slices with the salt and pepper until evenly coated.',
+      'In each dish, lay down a layer of overlapping potato slices, then a quarter of that dish\'s cheese, then a quarter of its cream. Repeat until you have 4 layers; pour any leftover cream over the top.',
+      'Cover and bake for 2 hours.',
+      'Uncover and bake 15–30 minutes more, until a knife slides through easily and the top is golden.',
+      'Let the dishes rest on the counter about 10 minutes. Scatter fresh thyme over the top if using, and serve.',
+    ],
+    steps:[
+      {id:'s-shred',name:'Shred the cheddar and Gruyère',kind:'prep',min:35,max:35,handsOn:true,scales:true,timing:'ahead',aheadDay:-1,aheadTime:'19:00',aheadMaxDays:3,note:'Bag it and refrigerate.'},
+      {id:'s-slice',name:'Peel and slice potatoes',kind:'prep',min:25,max:25,handsOn:true,scales:true,timing:'seq'},
+      {id:'s-sp',name:'Toss with salt and pepper',kind:'prep',min:10,max:10,handsOn:true,scales:true,timing:'seq'},
+      {id:'s-layer',name:'Layer into pans',kind:'prep',min:20,max:45,handsOn:true,scales:true,timing:'seq'},
+      {id:'s-pre',name:'Preheat oven to 350°F',kind:'preheat',min:15,max:15,handsOn:false,scales:false,timing:'parallel',temp:350},
+      {id:'s-bake1',name:'Bake, covered',kind:'oven',min:120,max:120,handsOn:false,scales:false,timing:'seq',temp:350},
+      {id:'s-bake2',name:'Uncover and bake until golden',kind:'oven',min:15,max:30,handsOn:false,scales:false,timing:'seq',temp:350},
+      {id:'s-rest',name:'Rest on the counter, add thyme',kind:'rest',min:10,max:10,handsOn:false,scales:false,timing:'seq'},
+    ],
   };
 }
-function load(){ try{ const raw=localStorage.getItem(LS_KEY); if(raw){ const d=JSON.parse(raw); if(d&&d.dishes)return d; } }catch(e){} return seed(); }
-function save(){ try{ localStorage.setItem(LS_KEY,JSON.stringify(S)); }catch(e){ alert('Could not save — storage may be full (photos take the most room).'); } }
-S=load(); S.ui=S.ui||{tab:'timeline'}; S.ui.openStore=S.ui.openStore||{}; S.overrides=S.overrides||{}; S.done=S.done||{}; S.got=S.got||{};
-
-/* ---------- scaling ---------- */
-const BATCHES=[0.5,1,1.5,2,3];
-function stepDur(step,dish,which){ // which: 'min'|'max'
-  const base=Number(step[which])||0;
-  if(!step.scales)return base;
-  const b=dish.batch||1;
-  return Math.max(1,Math.round(base*(0.25+0.75*b))); // setup time doesn't shrink/grow with quantity
+function blankStore(){ return {got:{},qty:{},where:{},extras:[]}; }
+function newFeast(name,serveAt){ return {id:'f-'+uid(),name:name||'New Feast',serveAt:serveAt||'2026-12-25T15:00',ovens:1,menu:[],guests:[{id:uid(),name:'Us (the hosts)',count:4,host:true,arrive:''}],overrides:{},done:{},store:blankStore()}; }
+function seed(){
+  const f=newFeast('Christmas Feast','2026-12-25T15:00');
+  f.menu.push({id:'m-potatoes',recipeId:'r-potatoes',batch:1,broughtBy:'',buffer:null,name:'',emoji:''});
+  return {v:2,recipes:[seedRecipe()],feasts:[f],cur:f.id,ui:{tab:'plan',openStore:{},previewAt:''}};
 }
-function ingQty(ing,dish){ return ing.qty==null?null:ing.qty*(dish.batch||1); }
-function yieldText(dish){ const n=(dish.yieldQty||1)*(dish.batch||1); return `${fracStr(n)} ${dish.yieldUnit||'serving'}${n>1&&dish.yieldUnit?'s':''}`; }
+function migrateV1(d){
+  const s={v:2,recipes:[],feasts:[],ui:{tab:'plan',openStore:{},previewAt:''}};
+  const f=newFeast(d.feast&&d.feast.name||'Christmas Feast',d.feast&&d.feast.serveAt);
+  f.ovens=(d.feast&&d.feast.ovens)||1;
+  for(const dish of d.dishes||[]){
+    const r=JSON.parse(JSON.stringify(dish)); const batch=r.batch||1; delete r.batch;
+    r.ingredients.forEach(i=>{ if(!i.store)i.store=/cheddar|gruy/i.test(i.name)?'costco':'stater'; });
+    s.recipes.push(r);
+    const mid='m-'+r.id; f.menu.push({id:mid,recipeId:r.id,batch,broughtBy:'',buffer:null,name:'',emoji:''});
+    for(const [k,v] of Object.entries(d.overrides||{})) if(k.startsWith(r.id+'|')) f.overrides[mid+k.slice(r.id.length)]=v;
+    for(const [k,v] of Object.entries(d.done||{})) if(k.startsWith(r.id+'|')) f.done[mid+k.slice(r.id.length)]=v;
+  }
+  f.store.got=d.got||{};
+  s.feasts.push(f); s.cur=f.id; return s;
+}
+function load(){
+  try{ const raw=localStorage.getItem(LS_KEY); if(raw){ const d=JSON.parse(raw); if(d&&d.feasts)return d; } }catch(e){}
+  try{ const raw=localStorage.getItem(LS_V1); if(raw){ const d=JSON.parse(raw); if(d&&d.dishes&&d.dishes.length)return migrateV1(d); } }catch(e){}
+  return seed();
+}
+function save(){ try{ localStorage.setItem(LS_KEY,JSON.stringify(S)); }catch(e){ alert('Could not save — storage may be full (photos take the most room).'); } }
+let S=load();
+S.ui=S.ui||{}; S.ui.tab=S.ui.tab||'plan'; S.ui.openStore=S.ui.openStore||{};
+if(!S.feasts.length){const f=newFeast('Christmas Feast');S.feasts.push(f);S.cur=f.id;}
+const F=()=>S.feasts.find(f=>f.id===S.cur)||S.feasts[0];
+const R=id=>S.recipes.find(r=>r.id===id);
+
+/* ---------- menu → dish contexts ---------- */
+const BATCHES=[0.5,1,1.5,2,3];
+function guestById(f,id){ return f.guests.find(g=>g.id===id); }
+function guestLabel(g){ return g?(g.name||'Guest')+(g.count>1?` (${g.count})`:''):''; }
+function dishCtx(f){
+  return f.menu.map((m,ix)=>{
+    const r=m.recipeId?R(m.recipeId):null;
+    if(m.recipeId&&!r)return null;
+    const g=m.broughtBy?guestById(f,m.broughtBy):null;
+    return {id:m.id,m,r,ix,name:m.name||(r&&r.name)||'Mystery dish',emoji:m.emoji||(r&&r.emoji)||LANE_EMO[ix%LANE_EMO.length],
+      batch:m.batch||1,ovenSolo:!!(r&&r.ovenSolo&&!g),readyOffset:Number(r&&r.readyOffset)||0,brought:!!g,guest:g,
+      steps:r?r.steps:[]};
+  }).filter(Boolean);
+}
+function stepDur(step,D,which){ const base=Number(step[which])||0; if(!step.scales)return base; return Math.max(1,Math.round(base*(0.25+0.75*(D.batch||1)))); }
+function yieldText(r,batch){ const n=(r.yieldQty||1)*(batch||1); const u=r.yieldUnit||'serving'; return `${fracStr(n)} ${u}${n>1&&!/s$/.test(u)?'s':''}`; }
+function headcount(f){ return f.guests.reduce((a,g)=>a+(Number(g.count)||0),0); }
+function arrivals(f){
+  const serve=parseLocal(f.serveAt), sd=dayKey(serve);
+  return f.guests.filter(g=>!g.host&&g.arrive).map(g=>({g,at:parseLocal(sd+'T'+g.arrive)})).sort((a,b)=>a.at-b.at);
+}
 
 /* ---------- scheduler ---------- */
-const sKey=(dish,step)=>dish.id+'|'+step.id;
-function schedule(){
-  const serve=parseLocal(S.feast.serveAt);
-  const items=[]; const issues=[];
-  for(const dish of S.dishes){
-    const ready=serve-(Number(dish.readyOffset)||0)*MIN;
-    const chain=dish.steps.filter(s=>s.timing!=='ahead');
-    let cursor=ready;
-    const placed=[];
+function schedule(f){
+  f=f||F();
+  const serve=parseLocal(f.serveAt);
+  const items=[], issues=[];
+  const serveDay=new Date(serve); serveDay.setHours(0,0,0,0);
+  for(const D of dishCtx(f)){
+    const ready=serve-D.readyOffset*MIN;
+    if(D.brought){
+      const b=D.m.buffer;
+      const arr=D.guest&&D.guest.arrive?parseLocal(dayKey(serve)+'T'+D.guest.arrive):null;
+      if(b&&Number(b.min)>0){
+        const st={id:'buffer',name:`${b.label||'Heat up'}: ${D.name}`,kind:b.kind||'oven',temp:b.kind==='oven'?Number(b.temp)||0:0,handsOn:!!b.handsOn,timing:'seq',min:b.min,max:b.min,buffer:true};
+        const it={D,step:st,key:D.id+'|buffer',start:ready-b.min*MIN,end:ready,dMin:b.min,dMax:b.min};
+        items.push(it);
+        if(arr&&arr>it.start)issues.push({lvl:'warn',msg:`<b>${esc(D.guest.name)} cuts it close</b> — arrives ${fmtTime(arr)}, but their ${esc(D.name)} needs to start “${esc(b.label||'heating')}” at ${fmtTime(it.start)}. Ask them to show up earlier (or eat it lukewarm).`});
+      } else if(arr&&arr>ready){
+        issues.push({lvl:'warn',msg:`<b>${esc(D.name)} shows up late</b> — ${esc(D.guest.name)} arrives ${fmtTime(arr)}, after the ${fmtTime(ready)} serve.`});
+      }
+      continue;
+    }
+    const chain=D.steps.filter(s=>s.timing!=='ahead');
+    let cursor=ready; const placed=[];
     for(let i=chain.length-1;i>=0;i--){
-      const s=chain[i]; const dMax=stepDur(s,dish,'max'), dMin=stepDur(s,dish,'min');
-      const it={dish,step:s,key:sKey(dish,s),end:cursor,start:cursor-dMax*MIN,dMin,dMax};
+      const s=chain[i]; const dMax=stepDur(s,D,'max'), dMin=stepDur(s,D,'min');
+      const it={D,step:s,key:D.id+'|'+s.id,end:cursor,start:cursor-dMax*MIN,dMin,dMax};
       if(dMin<dMax)it.checkAt=it.start+dMin*MIN;
       if(s.timing!=='parallel')cursor=it.start;
       placed.unshift(it);
     }
     const chainStart=placed.length?Math.min(...placed.map(p=>p.start)):ready;
     const firstSeq=placed.find(p=>p.step.timing!=='parallel');
-    for(const s of dish.steps.filter(s=>s.timing==='ahead')){
-      const dMax=stepDur(s,dish,'max'), dMin=stepDur(s,dish,'min');
-      const k=sKey(dish,s);
-      const serveDay=new Date(serve); serveDay.setHours(0,0,0,0);
+    for(const s of D.steps.filter(s=>s.timing==='ahead')){
+      const dMax=stepDur(s,D,'max'), dMin=stepDur(s,D,'min'); const k=D.id+'|'+s.id;
       const [hh,mm]=(s.aheadTime||'19:00').split(':').map(Number);
       const sug=serveDay.getTime()+(Number(s.aheadDay)||-1)*DAY+(hh*60+mm)*MIN;
-      const start=S.overrides[k]?parseLocal(S.overrides[k]):sug;
-      const it={dish,step:s,key:k,start,end:start+dMax*MIN,dMin,dMax,ahead:true,suggested:sug,overridden:!!S.overrides[k]};
-      it.latestStart=chainStart-dMax*MIN;
-      const maxDays=Number(s.aheadMaxDays)||0;
-      if(maxDays){ it.earliestStart=serveDay.getTime()-maxDays*DAY; }
-      if(it.end>chainStart)issues.push({lvl:'bad',dish,msg:`<b>${esc(s.name)}</b> (${esc(dish.name)}) would finish at ${fmtTime(it.end)} on ${fmtShortDay(it.end)}, after “${esc(firstSeq?firstSeq.step.name:'the next step')}” needs to start at ${fmtTime(chainStart)}.`,key:k});
-      if(it.earliestStart && it.start<it.earliestStart)issues.push({lvl:'warn',dish,msg:`<b>${esc(s.name)}</b> is set more than ${maxDays} day${maxDays>1?'s':''} before the feast — it may not keep that long.`,key:k});
+      const start=f.overrides[k]?parseLocal(f.overrides[k]):sug;
+      const it={D,step:s,key:k,start,end:start+dMax*MIN,dMin,dMax,ahead:true,suggested:sug,overridden:!!f.overrides[k],latestStart:chainStart-dMax*MIN};
+      const maxDays=Number(s.aheadMaxDays)||0; if(maxDays)it.earliestStart=serveDay.getTime()-maxDays*DAY;
+      if(it.end>chainStart)issues.push({lvl:'bad',key:k,msg:`<b>${esc(s.name)}</b> (${esc(D.name)}) wraps up at ${fmtTime(it.end)} ${fmtShortDay(it.end)} — but “${esc(firstSeq?firstSeq.step.name:'the next step')}” needs to start at ${fmtTime(chainStart)}.`});
+      if(it.earliestStart&&it.start<it.earliestStart)issues.push({lvl:'warn',key:k,msg:`<b>${esc(s.name)}</b> is more than ${maxDays} day${maxDays>1?'s':''} out. It might not survive that long.`});
       placed.push(it);
     }
     items.push(...placed);
   }
-  // oven conflicts
-  const ovens=Number(S.feast.ovens)||1;
-  const ovenIt=items.filter(i=>i.step.kind==='oven'||i.step.kind==='preheat');
+  // oven brawls
+  const ovens=Number(f.ovens)||1;
+  const ov=items.filter(i=>i.step.kind==='oven'||i.step.kind==='preheat');
   const seen=new Set();
-  for(let a=0;a<ovenIt.length;a++)for(let b=a+1;b<ovenIt.length;b++){
-    const A=ovenIt[a],B=ovenIt[b]; if(A.dish===B.dish)continue;
-    if(!(A.start<B.end&&B.start<A.end))continue;
-    const pair=[A.dish.id,B.dish.id].sort().join('~');
+  for(let a=0;a<ov.length;a++)for(let b=a+1;b<ov.length;b++){
+    const A=ov[a],B=ov[b]; if(A.D===B.D||!(A.start<B.end&&B.start<A.end))continue;
     let why='';
-    if(A.dish.ovenSolo||B.dish.ovenSolo){ if(ovens>1)continue; const solo=A.dish.ovenSolo?A.dish:B.dish; why=`🔒 ${esc(solo.name)} needs the oven to itself`; }
-    else if(Number(A.step.temp)&&Number(B.step.temp)&&Number(A.step.temp)!==Number(B.step.temp)){ if(ovens>1)continue; why=`🌡️ ${esc(A.dish.name)} needs ${A.step.temp}°, ${esc(B.dish.name)} needs ${B.step.temp}°`; }
+    if(A.D.ovenSolo||B.D.ovenSolo){ if(ovens>1)continue; const solo=A.D.ovenSolo?A.D:B.D; const other=solo===A.D?B.D:A.D; why=`${esc(solo.name)} refuses to share the oven with ${esc(other.name)}`; }
+    else if(Number(A.step.temp)&&Number(B.step.temp)&&Number(A.step.temp)!==Number(B.step.temp)){ if(ovens>1)continue; why=`${esc(A.D.name)} wants ${A.step.temp}°, ${esc(B.D.name)} wants ${B.step.temp}°`; }
     else continue;
-    if(seen.has(pair+why))continue; seen.add(pair+why);
-    const os=Math.max(A.start,B.start), oe=Math.min(A.end,B.end);
-    issues.push({lvl:'bad',msg:`<b>Oven conflict</b> ${fmtTime(os)}–${fmtTime(oe)}: ${why}. Move one dish earlier (and reheat) or change its ready time.`});
+    const pk=[A.D.id,B.D.id].sort().join('~')+why; if(seen.has(pk))continue; seen.add(pk);
+    issues.push({lvl:'bad',msg:`<b>🔥 Oven brawl, ${fmtTime(Math.max(A.start,B.start))}–${fmtTime(Math.min(A.end,B.end))}</b>${why}. Move one earlier and reheat, change its heat-up, or bump the serve time.`});
   }
-  // two hands-on tasks at once
-  const hand=items.filter(i=>i.step.handsOn);
-  const hseen=new Set();
+  const hand=items.filter(i=>i.step.handsOn); const hs=new Set();
   for(let a=0;a<hand.length;a++)for(let b=a+1;b<hand.length;b++){
-    const A=hand[a],B=hand[b]; if(A.dish===B.dish)continue;
-    if(A.start<B.end&&B.start<A.end){ const k=[A.key,B.key].sort().join('~'); if(hseen.has(k))continue; hseen.add(k);
-      issues.push({lvl:'warn',msg:`<b>Two hands-on jobs at once</b> at ${fmtTime(Math.max(A.start,B.start))}: “${esc(A.step.name)}” and “${esc(B.step.name)}”. Fine if two people are cooking.`}); }
+    const A=hand[a],B=hand[b]; if(A.D===B.D||!(A.start<B.end&&B.start<A.end))continue;
+    const k=[A.key,B.key].sort().join('~'); if(hs.has(k))continue; hs.add(k);
+    issues.push({lvl:'warn',msg:`<b>🙌 Need more hands at ${fmtTime(Math.max(A.start,B.start))}</b>“${esc(A.step.name)}” and “${esc(B.step.name)}” overlap. Fine if two of you are cooking.`});
   }
   items.sort((x,y)=>x.start-y.start||x.end-y.end);
   return {serve,items,issues};
 }
 
-/* ---------- rendering ---------- */
+/* ---------- shell ---------- */
+const TABS=[['plan','📋','Plan'],['timeline','🗓️','Timeline'],['recipes','📖','Recipes'],['store','🛒','Haul'],['cook','🔥','Go Time']];
+function countdownHTML(){ const f=F(), serve=parseLocal(f.serveAt), left=serve-Date.now();
+  return left>0?`<b>${fmtCountdown(left)}</b><span>till gluttony</span>`:(left>-4*HR?`<b>NOW</b><span>loosen belts</span>`:`<b>Done</b><span>nap time</span>`); }
 function render(){
-  const tab=S.ui.tab||'timeline';
-  const serve=parseLocal(S.feast.serveAt);
+  const tab=S.ui.tab||'plan', f=F(), serve=parseLocal(f.serveAt);
+  const view=tab==='plan'?viewPlan():tab==='timeline'?viewTimeline():tab==='recipes'?viewRecipes():tab==='store'?viewStore():tab==='cook'?viewCook():viewRecipe(tab);
   $('#app').innerHTML=`
     <header class="hdr">
-      <div class="t"><h1>🍽️ ${esc(S.feast.name)}</h1><div class="sub">Serve ${fmtShortDay(serve)} · ${fmtTime(serve)}</div></div>
-      <button class="gear" onclick="openSettings()" aria-label="Feast settings">⚙️</button>
+      <div class="top"><div class="t"><h1>${esc(f.name)}</h1><div class="sub">🍽️ ${fmtShortDay(serve)} · ${fmtTime(serve)} · ${headcount(f)} mouths</div></div>
+      <div class="cd" id="cdown">${countdownHTML()}</div></div>
+      <nav class="tabs">${TABS.map(([k,i,l])=>`<button class="${tab===k||(k==='recipes'&&tab.startsWith('recipe:'))?'on':''}" onclick="go('${k}')"><span style="font-size:19px">${i}</span>${l}</button>`).join('')}</nav>
     </header>
-    <main>${tab==='timeline'?viewTimeline():tab==='dishes'?viewDishes():tab==='store'?viewStore():tab==='cook'?viewCook():viewDish(tab)}</main>
-    <nav class="tabs">
-      ${[['timeline','🗓️','Timeline'],['dishes','📖','Dishes'],['store','🛒','Store List'],['cook','👨‍🍳','Cook Mode']].map(([k,i,l])=>`<button class="${tab===k||(k==='dishes'&&tab.startsWith('dish:'))?'on':''}" onclick="go('${k}')"><span class="i">${i}</span>${l}</button>`).join('')}
-    </nav>`;
+    <main>${view}</main>`;
 }
 function go(t){ S.ui.tab=t; save(); render(); window.scrollTo(0,0); }
+function rerender(){ save(); render(); }
 
+/* ---------- PLAN ---------- */
+function viewPlan(){
+  const f=F(), serve=parseLocal(f.serveAt), hc=headcount(f), D=dishCtx(f);
+  const others=f.guests.filter(g=>!g.host);
+  return `
+  <div class="card hero-plan">
+    <div class="row wrap" style="margin-bottom:10px"><select style="flex:1;min-width:150px;font-weight:800" onchange="S.cur=this.value;rerender()">${S.feasts.map(x=>`<option value="${x.id}" ${x.id===f.id?'selected':''}>${esc(x.name)} — ${fmtShortDay(parseLocal(x.serveAt))}</option>`).join('')}</select>
+      <button class="btn xs butter" onclick="addFeast()">＋ New</button><button class="btn xs ghost" onclick="dupFeast()">⧉ Copy</button>${S.feasts.length>1?`<button class="btn xs ghost" onclick="delFeast()">🗑</button>`:''}</div>
+    <div class="fld"><label>What are we calling this feast?</label><input value="${esc(f.name)}" onchange="F().name=this.value.trim()||'Feast';rerender()"></div>
+    <div class="f2"><div class="fld"><label>Food hits the table</label><input type="datetime-local" value="${esc(f.serveAt)}" onchange="if(this.value){F().serveAt=this.value;rerender()}"></div>
+      <div class="fld"><label>Ovens</label><select onchange="F().ovens=Number(this.value);rerender()">${[1,2,3].map(n=>`<option ${f.ovens==n?'selected':''}>${n}</option>`).join('')}</select></div></div>
+    <div class="big">${fmtDay(serve)}<br>${fmtTime(serve)}</div>
+  </div>
+
+  <div class="sec-h"><h2>Who's coming</h2><span class="pill" style="font-size:14px">${hc} mouth${hc===1?'':'s'}</span></div>
+  <div class="card">
+    ${f.guests.map((g,ix)=>`<div class="guest">
+      <div class="av" style="background:${AV_COLORS[ix%AV_COLORS.length]}">${esc((g.name||'?').trim().charAt(0).toUpperCase()||'?')}</div>
+      <div class="gb"><input value="${esc(g.name)}" placeholder="Name or family" onchange="F().guests[${ix}].name=this.value;rerender()">
+      <div class="row"><span class="lb">People</span><input style="width:58px" inputmode="numeric" value="${esc(g.count)}" onchange="F().guests[${ix}].count=Math.max(0,parseInt(this.value)||0);rerender()">
+      ${g.host?`<span class="small muted">🏠 already here</span>`:`<span class="lb">Arrives</span><input type="time" style="flex:1;min-width:0" value="${esc(g.arrive||'')}" onchange="F().guests[${ix}].arrive=this.value;rerender()">`}</div></div>
+      <button class="x" onclick="delGuest(${ix})" aria-label="Remove">✕</button></div>`).join('')}
+    ${others.length?'':`<div class="empty" style="padding:14px"><div class="big">🍗</div>Nobody else coming? More for you.</div>`}
+    <div class="row wrap" style="margin-top:12px"><button class="btn sm" onclick="addGuest()">＋ Add guest</button>
+      ${others.length?`<span class="grow"></span><span class="small muted">Everyone arrives at</span><input id="allarr" type="time" style="width:120px" value="${toTime(serve-HR)}"><button class="btn sm gravy" onclick="setAllArrive()">Apply to all</button>`:''}</div>
+  </div>
+
+  <div class="sec-h"><h2>On the menu</h2><span class="pill" style="font-size:14px">${D.length} dish${D.length===1?'':'es'}</span></div>
+  <div class="card">
+    ${D.length?D.map(menuItemHTML).join(''):`<div class="empty"><div class="big">🍽️</div>The table is tragically empty.<br>Add something buttery.</div>`}
+    <div class="row wrap" style="margin-top:12px"><button class="btn sm" onclick="openPicker()">＋ From our recipes</button><button class="btn sm ghost" onclick="addBrought()">🎁 A guest is bringing…</button></div>
+  </div>
+  ${damageReport(f)}
+  <div class="ver">Build ${FEAST_BUILD} · <a href="#" onclick="openBackup();return false">Backup</a></div>`;
+}
+function menuItemHTML(D){
+  const f=F(), m=D.m, mi=f.menu.indexOf(m);
+  const who=`<select style="width:auto;font-weight:700;padding:5px 8px" onchange="setMaker(${mi},this.value)"><option value="">🏠 We're making it</option>${f.guests.filter(g=>!g.host).map(g=>`<option value="${g.id}" ${m.broughtBy===g.id?'selected':''}>🎁 ${esc(g.name||'Guest')} brings it</option>`).join('')}</select>`;
+  if(D.brought){
+    const b=m.buffer||{kind:'none'};
+    return `<div class="mi"><div class="row"><span style="font-size:26px">${esc(D.emoji)}</span><div class="grow">${m.recipeId?`<div class="nm">${esc(D.name)}</div>`:`<input style="font-weight:800" value="${esc(m.name)}" placeholder="What are they bringing?" onchange="F().menu[${mi}].name=this.value;rerender()">`}
+      <div style="margin-top:6px">${who}</div></div><button class="x" onclick="delMenu(${mi})">✕</button></div>
+      <div class="small muted" style="margin:8px 0 4px">Skips our timeline. Any heat-up or prep once it's here?</div>
+      <div class="row wrap"><select style="width:auto" onchange="setBuf(${mi},'kind',this.value)">${[['none','Nope — straight to the table'],['oven','Reheat in the oven'],['stove','Warm on the stove'],['rest','Plate / set out'],['other','Other prep']].map(([v,l])=>`<option value="${v}" ${(m.buffer?b.kind:'none')===v?'selected':''}>${l}</option>`).join('')}</select>
+      ${m.buffer?`<input inputmode="numeric" style="width:72px" value="${esc(b.min)}" onchange="setBuf(${mi},'min',parseInt(this.value)||0)"><span class="small">min</span>${b.kind==='oven'?`<span class="small">at</span><input inputmode="numeric" style="width:72px" value="${esc(b.temp||350)}" onchange="setBuf(${mi},'temp',parseInt(this.value)||0)"><span class="small">°F</span>`:''}`:''}</div>
+      ${D.guest&&D.guest.arrive?`<div class="small muted" style="margin-top:6px">🚪 ${esc(D.guest.name)} arrives ${fmtTime(parseLocal(dayKey(parseLocal(f.serveAt))+'T'+D.guest.arrive))}</div>`:D.guest?`<div class="small" style="margin-top:6px;color:var(--warn)">⏰ Set ${esc(D.guest.name)}'s arrival time above</div>`:''}
+    </div>`;
+  }
+  const r=D.r;
+  return `<div class="mi"><div class="row"><span style="font-size:26px">${esc(D.emoji)}</span><div class="grow"><div class="nm" style="cursor:pointer" onclick="go('recipe:${r.id}')">${esc(r.name)}</div><div class="small muted">Makes ${yieldText(r,D.batch)}${r.ovenSolo?' · 🔒 hogs the oven':''}</div></div><button class="x" onclick="delMenu(${mi})">✕</button></div>
+    <div class="row wrap" style="margin-top:8px"><div class="seg sm" style="flex:1;min-width:200px">${BATCHES.map(b=>`<button class="${D.batch===b?'on':''}" onclick="F().menu[${mi}].batch=${b};rerender()">${fracStr(b)}×</button>`).join('')}</div>${who}</div></div>`;
+}
+function setMaker(mi,gid){ const m=F().menu[mi]; m.broughtBy=gid; if(gid&&!m.buffer&&m.recipeId){ const r=R(m.recipeId); const ov=r&&r.steps.find(s=>s.kind==='oven'); m.buffer=ov?{kind:'oven',min:20,temp:ov.temp||350,label:'Reheat'}:null; } rerender(); }
+function setBuf(mi,k,v){ const m=F().menu[mi];
+  if(k==='kind'){ if(v==='none'){m.buffer=null;} else { const labels={oven:'Reheat',stove:'Warm up',rest:'Plate it',other:'Prep'}; m.buffer=Object.assign({min:20,temp:350},m.buffer||{},{kind:v,label:labels[v],handsOn:v==='rest'||v==='other'}); } }
+  else m.buffer[k]=v; rerender(); }
+function addGuest(){ const f=F(); f.guests.push({id:uid(),name:'',count:1,arrive:toTime(parseLocal(f.serveAt)-HR)}); rerender(); setTimeout(()=>{const ins=document.querySelectorAll('.guest input:not([type=time])'); const el=ins[ins.length-2]; el&&el.focus();},30); }
+function delGuest(ix){ const f=F(), g=f.guests[ix]; if(g.name&&!confirm(`Uninvite ${g.name}?`))return; f.menu.forEach(m=>{if(m.broughtBy===g.id)m.broughtBy='';}); f.guests.splice(ix,1); rerender(); }
+function setAllArrive(){ const v=$('#allarr').value; if(!v)return; F().guests.forEach(g=>{if(!g.host)g.arrive=v;}); rerender(); }
+function delMenu(mi){ F().menu.splice(mi,1); rerender(); }
+function addBrought(){ const f=F(); const g=f.guests.find(x=>!x.host); f.menu.push({id:'m-'+uid(),recipeId:'',batch:1,broughtBy:g?g.id:'',buffer:null,name:'',emoji:'🎁'}); if(!g)alert('Add the guest first so you can assign it to them — I added the dish for now.'); rerender(); }
+function openPicker(){
+  const f=F(); const on=new Set(f.menu.map(m=>m.recipeId));
+  window._pick=new Set();
+  modal(`<div class="sh"><h2>📖 Add from recipes</h2><button class="btn sm ghost" onclick="closeModal()">Cancel</button><button class="btn sm" onclick="doPick()">Add</button></div>
+    ${S.recipes.map(r=>`<div class="pick ${on.has(r.id)?'on':''}" onclick="${on.has(r.id)?'':`togglePick(this,'${r.id}')`}"><span style="font-size:26px">${esc(r.emoji||'🍽️')}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${esc(r.category||'')} · makes ${yieldText(r,1)}</div></div><span>${on.has(r.id)?'<span class="pill">on the menu</span>':'<span class="ck"></span>'}</span></div>`).join('')}
+    <button class="btn ghost" style="margin-top:8px" onclick="closeModal();editRecipe()">✏️ Build a new recipe instead</button>`);
+}
+function togglePick(el,id){ const p=window._pick; if(p.has(id)){p.delete(id);el.classList.remove('on');el.querySelector('.ck').classList.remove('on');el.querySelector('.ck').textContent='';} else {p.add(id);el.classList.add('on');el.querySelector('.ck').classList.add('on');el.querySelector('.ck').textContent='✓';} }
+function doPick(){ const f=F(); for(const id of window._pick)f.menu.push({id:'m-'+uid(),recipeId:id,batch:1,broughtBy:'',buffer:null,name:'',emoji:''}); closeModal(); rerender(); }
+function addFeast(){ const n=prompt('Name the feast','Thanksgiving'); if(!n)return; const f=newFeast(n,F().serveAt); S.feasts.push(f); S.cur=f.id; rerender(); }
+function dupFeast(){ const c=JSON.parse(JSON.stringify(F())); c.id='f-'+uid(); c.name=F().name+' (copy)'; c.done={}; c.store.got={}; S.feasts.push(c); S.cur=c.id; rerender(); }
+function delFeast(){ if(!confirm(`Delete “${F().name}”? Recipes stay.`))return; S.feasts=S.feasts.filter(x=>x.id!==S.cur); S.cur=S.feasts[0].id; rerender(); }
+
+function damageReport(f){
+  const hc=headcount(f)||1; const tot={cheese:0,butter:0,cream:0,potato:0,meat:0};
+  for(const D of dishCtx(f)){ if(D.brought||!D.r)continue;
+    for(const i of D.r.ingredients){ if(i.qty==null)continue; const q=i.qty*D.batch; let oz=null;
+      if(UNIT[i.unit]&&UNIT[i.unit][0]==='wt')oz=q*UNIT[i.unit][1]; else if(UNIT[i.unit])oz=q*UNIT[i.unit][1]/48*8; else if(i.unit==='stick')oz=q*4; if(oz==null)continue;
+      const n=i.name.toLowerCase();
+      if(/cheddar|gruy|cheese|parmesan|mozz|brie/.test(n))tot.cheese+=oz; else if(/butter/.test(n))tot.butter+=oz; else if(/cream/.test(n))tot.cream+=oz; else if(/potato/.test(n))tot.potato+=oz; else if(/turkey|ham|beef|rib|pork/.test(n))tot.meat+=oz; } }
+  const dairy=tot.cheese+tot.butter+tot.cream, per=dairy/hc;
+  if(!dairy&&!tot.potato&&!tot.meat)return '';
+  const lb=oz=>fracStr(Math.round(oz/16*4)/4)+' lb';
+  const rating=per<3?'🥗 Light lunch. Are you even trying?':per<6?'👖 Respectable. Belts stay on.':per<10?'🪢 Loosen the belt one notch.':'🩳 Elastic waistbands mandatory.';
+  return `<div class="sec-h"><h2>🧈 Damage report</h2></div><div class="card">
+    <div class="stats">
+      ${tot.cheese?`<div class="stat"><b>${lb(tot.cheese)}</b><span>🧀 cheese · ${Math.round(tot.cheese/hc*10)/10} oz each</span></div>`:''}
+      ${tot.cream?`<div class="stat"><b>${fracStr(Math.round(tot.cream/8*4)/4)} cups</b><span>🥛 heavy cream</span></div>`:''}
+      ${tot.butter?`<div class="stat"><b>${fracStr(Math.round(tot.butter/4*2)/2)} sticks</b><span>🧈 butter</span></div>`:''}
+      ${tot.potato?`<div class="stat"><b>${lb(tot.potato)}</b><span>🥔 potatoes</span></div>`:''}
+      ${tot.meat?`<div class="stat"><b>${lb(tot.meat)}</b><span>🍖 meat</span></div>`:''}
+      <div class="stat"><b>${Math.round(per*10)/10} oz</b><span>dairy per mouth</span></div>
+    </div><div class="pants">Stretchy-pants rating: ${rating}</div></div>`;
+}
+
+/* ---------- TIMELINE ---------- */
+function kindClass(s){ if(s.buffer)return 'buffer'; return {prep:'prep',oven:'oven',preheat:'preheat',rest:'rest',stove:'stove'}[s.kind]||'other'; }
 function stepChips(it){
-  const s=it.step, c=[];
+  const s=it.step,c=[];
+  if(s.buffer&&it.D.guest)c.push(`<span class="chip gift">🎁 ${esc(it.D.guest.name)}'s</span>`);
   if(it.ahead)c.push(`<span class="chip ahead">📅 Do ahead</span>`);
-  if(s.kind==='oven'||s.kind==='preheat')c.push(`<span class="chip oven">🔥 Oven${s.temp?' '+s.temp+'°':''}</span>`);
-  if((s.kind==='oven'||s.kind==='preheat')&&it.dish.ovenSolo)c.push(`<span class="chip lock">🔒 Oven to itself</span>`);
-  if(s.kind==='stove')c.push(`<span class="chip oven">🍳 Stovetop</span>`);
+  if(s.kind==='oven'||s.kind==='preheat')c.push(`<span class="chip oven">🔥 ${s.temp?s.temp+'°':'Oven'}</span>`);
+  if((s.kind==='oven'||s.kind==='preheat')&&it.D.ovenSolo)c.push(`<span class="chip lock">🔒 Oven hog</span>`);
+  if(s.kind==='stove')c.push(`<span class="chip oven">🍳 Stove</span>`);
   c.push(s.handsOn?`<span class="chip hand">🙌 Hands-on</span>`:`<span class="chip off">⏳ Hands-off</span>`);
   c.push(`<span class="chip">${it.dMin<it.dMax?fmtDur(it.dMin)+'–'+fmtDur(it.dMax):fmtDur(it.dMax)}</span>`);
   return c.join('');
 }
-function stepRow(it,opts={}){
-  const done=!!S.done[it.key];
+function stepRow(it){
+  const f=F(), done=!!f.done[it.key];
   return `<div class="step ${done?'done':''}">
     <div class="tm">${fmtTime(it.start)}<span class="e">to ${fmtTime(it.end)}</span></div>
-    <div class="bd">
-      <div class="nm">${esc(it.step.name)}</div>
-      <div class="dn">${esc(it.dish.emoji||'🍽️')} ${esc(it.dish.name)}${it.step.note?' · '+esc(it.step.note):''}</div>
-      ${it.checkAt?`<div class="dn">⏰ Check at ${fmtTime(it.checkAt)} — may be done early</div>`:''}
+    <div class="bd"><div class="nm">${esc(it.step.name)}</div>
+      <div class="dn">${esc(it.D.emoji)} ${esc(it.D.name)}${it.step.note?' · '+esc(it.step.note):''}</div>
+      ${it.checkAt?`<div class="dn">⏰ Peek at ${fmtTime(it.checkAt)} — might be done early</div>`:''}
       <div class="chips">${stepChips(it)}</div>
-      ${it.ahead?`<div style="margin-top:8px"><button class="btn sm ghost" onclick="openWhen('${esc(it.key)}')">📅 ${it.overridden?'Change day & time':'Pick day & time'}</button>${it.overridden?' <span class="small muted">your pick</span>':' <span class="small muted">suggested</span>'}</div>`:''}
+      ${it.ahead?`<div style="margin-top:8px" class="row"><button class="btn xs ghost" onclick="openWhen('${jsq(it.key)}')">📅 ${it.overridden?'Change day & time':'Pick day & time'}</button><span class="small muted">${it.overridden?'your pick':'suggested'}</span></div>`:''}
     </div>
-    <button class="ck ${done?'on':''}" onclick="toggleDone('${esc(it.key)}')" aria-label="Mark done">${done?'✓':''}</button>
-  </div>`;
+    <button class="ck ${done?'on':''}" onclick="toggleDone('${jsq(it.key)}')" aria-label="Mark done">${done?'✓':''}</button></div>`;
 }
-function issuesHTML(issues){
-  if(!S.dishes.length)return '';
-  if(!issues.length)return `<div class="banner good"><b>✅ No conflicts</b>Everything fits around a ${fmtTime(parseLocal(S.feast.serveAt))} serve with ${S.feast.ovens} oven${S.feast.ovens>1?'s':''}.</div>`;
-  return issues.map(i=>`<div class="banner ${i.lvl}">${i.lvl==='bad'?'⚠️ ':'💡 '}${i.msg}${i.key?` <button class="btn sm ghost" style="margin-top:6px" onclick="openWhen('${esc(i.key)}')">Fix time</button>`:''}</div>`).join('');
+function arrivalRow(a){ return `<div class="step arr"><div class="tm">${fmtTime(a.at)}</div><div class="bd"><div class="nm">🚪 ${esc(a.g.name||'Guest')} ${a.g.count>1?`+ ${a.g.count-1}`:''} arrive${a.g.count>1?'':'s'}</div>${F().menu.filter(m=>m.broughtBy===a.g.id).map(m=>{const D=dishCtx(F()).find(d=>d.m===m);return D?`<div class="dn">🎁 bringing ${esc(D.name)}</div>`:'';}).join('')}</div></div>`; }
+function issuesHTML(issues,f){
+  if(!f.menu.length)return '';
+  if(!issues.length)return `<div class="banner good"><b>✅ Smooth as gravy</b>No oven fights, nothing late. ${fmtTime(parseLocal(f.serveAt))} is a go.</div>`;
+  return issues.map(i=>`<div class="banner ${i.lvl}">${i.msg}${i.key?`<div style="margin-top:6px"><button class="btn xs ghost" onclick="openWhen('${jsq(i.key)}')">Fix the time</button></div>`:''}</div>`).join('');
 }
-function ovenLane(items,dayStart,dayEnd){
-  const ov=items.filter(i=>(i.step.kind==='oven'||i.step.kind==='preheat')&&i.start<dayEnd&&i.end>dayStart);
-  if(!ov.length)return '';
-  const lo=Math.min(...ov.map(i=>i.start)), hi=parseLocal(S.feast.serveAt);
-  const t0=Math.min(lo,hi)-15*MIN, t1=Math.max(hi,...ov.map(i=>i.end))+15*MIN, span=t1-t0;
-  const colors=['#a4243b','#2b5240','#b7791f','#3f3a8c','#0e7490'];
-  const blocks=ov.map(i=>{const ci=S.dishes.indexOf(i.dish)%colors.length; const l=(i.start-t0)/span*100,w=(i.end-i.start)/span*100;
-    return `<div class="blk" style="left:${l}%;width:${w}%;background:${colors[ci]};opacity:${i.step.kind==='preheat'?.55:1}" title="${esc(i.dish.name)}: ${esc(i.step.name)}">${i.step.kind==='preheat'?'pre':esc(i.dish.name)}</div>`;}).join('');
-  const sv=(hi-t0)/span*100;
-  return `<div class="oven"><div class="small muted" style="margin-bottom:4px">🔥 Oven</div>
-    <div class="lane">${blocks}<div style="position:absolute;top:0;bottom:0;left:${sv}%;width:2px;background:var(--gold)"></div></div>
-    <div class="ticks"><span>${fmtTime(t0)}</span><span>🍽️ ${fmtTime(hi)}</span></div></div>`;
+function ganttHTML(items,f,dayStart,isServe){
+  const serve=parseLocal(f.serveAt);
+  const its=items.filter(i=>i.start<dayStart+DAY&&i.end>dayStart);
+  const arr=isServe?arrivals(f):[];
+  if(!its.length&&!arr.length)return '';
+  const pts=[...its.map(i=>i.start),...its.map(i=>i.end),...arr.map(a=>a.at)]; if(isServe)pts.push(serve);
+  let lo=Math.min(...pts)-15*MIN, hi=Math.max(...pts)+20*MIN;
+  lo=Math.max(dayStart,Math.floor(lo/HR)*HR); hi=Math.min(dayStart+DAY,Math.ceil(hi/HR)*HR);
+  const fit=(Math.min(window.innerWidth||390,980)-128)/((hi-lo)/MIN); const PX=Math.max(0.68,Math.min(2.2,fit)), W=Math.round((hi-lo)/MIN*PX), x=t=>Math.round((t-lo)/MIN*PX);
+  const lanes=[]; for(const it of its){ let l=lanes.find(z=>z.D===it.D); if(!l){l={D:it.D,its:[]};lanes.push(l);} l.its.push(it); }
+  let ticks='',ticksL=''; for(let t=lo;t<=hi;t+=HR){ticks+=`<div class="g-tick" style="left:${x(t)}px"></div>`;ticksL+=`<div class="g-tick" style="left:${x(t)}px">${fmtHr(t)}</div>`;}
+  const now=Date.now(); const nowLine=now>lo&&now<hi?`<div class="g-now" style="left:${x(now)}px"></div>`:'';
+  const serveLine=isServe&&serve>=lo&&serve<=hi?`<div class="g-serve" style="left:${x(serve)}px"></div>`:'';
+  const row=(lbl,inner,cls='',xc='')=>`<div class="g-row ${cls} ${xc}"><div class="g-lbl">${lbl}</div><div class="g-tr" style="width:${W}px">${cls?ticksL:ticks}${inner}${cls?'':serveLine+nowLine}</div></div>`;
+  let html=row('',isServe&&serve>=lo&&serve<=hi?`<div class="g-serve" style="left:${x(serve)}px"><span>🍽️ ${fmtTime(serve)}</span></div>`:'','hd');
+  if(arr.length)html+=row('🚪 Guests',arr.map((a,ai)=>`<div class="g-pin" style="left:${x(a.at)}px;top:${ai%2?24:3}px" title="${esc(a.g.name)} ${fmtTime(a.at)}">${esc((a.g.name||'Guest').split(' ')[0])}</div>`).join(''),'','gs');
+  for(const l of lanes){
+    html+=row(`${esc(l.D.emoji)} ${esc(l.D.name)}`,l.its.map(i=>{ const L=x(Math.max(i.start,lo)), Wd=Math.max(6,x(Math.min(i.end,hi))-L);
+      return `<div class="g-bar ${kindClass(i.step)} ${f.done[i.key]?'done':''}" style="left:${L}px;width:${Wd}px" title="${esc(i.step.name)} · ${fmtTime(i.start)}–${fmtTime(i.end)}">${Wd>40?esc(i.step.kind==='preheat'?'preheat':i.step.name):''}</div>`; }).join(''));
+  }
+  return `<div class="gantt"><div class="g-in" style="width:${W+88}px">${html}</div></div>`;
 }
+const LEGEND=`<div class="legend"><span><i style="background:var(--butter)"></i>Prep</span><span><i style="background:var(--cran)"></i>Oven</span><span><i style="background:#f6a7b4"></i>Preheat</span><span><i style="background:var(--plum)"></i>Stove</span><span><i style="background:var(--pickle)"></i>Rest</span><span><i style="background:#c9a3c3"></i>Guest dish heat-up</span></div>`;
 function viewTimeline(){
-  if(!S.dishes.length)return `<div class="empty">No dishes yet.<br><br><button class="btn" onclick="editDish()">＋ Add a dish</button></div>`;
-  const {serve,items,issues}=schedule();
-  const groups={}; for(const it of items){ (groups[dayKey(it.start)]=groups[dayKey(it.start)]||[]).push(it); }
+  const f=F();
+  if(!f.menu.length)return `<div class="empty"><div class="big">🗓️</div>Nothing to schedule yet.<br><br><button class="btn" onclick="go('plan')">Plan the menu</button></div>`;
+  const {serve,items,issues}=schedule(f);
+  const arr=arrivals(f);
+  const groups={}; for(const it of items)(groups[dayKey(it.start)]=groups[dayKey(it.start)]||[]).push(it);
+  if(!groups[dayKey(serve)])groups[dayKey(serve)]=[];
   const keys=Object.keys(groups).sort();
-  const first=items.length?items[0].start:serve;
-  const dayOfStart=items.filter(i=>!i.ahead&&dayKey(i.start)===dayKey(serve)).map(i=>i.start);
-  return `
-    <div class="card servecard"><div class="small" style="opacity:.8">Feast time</div><div class="big">${fmtDay(serve)}, ${fmtTime(serve)}</div>
-      <div class="small" style="opacity:.9;margin-top:4px">${S.dishes.length} dish${S.dishes.length>1?'es':''} · first task ${fmtShortDay(first)} ${fmtTime(first)}${dayOfStart.length?` · day-of start ${fmtTime(Math.min(...dayOfStart))}`:''}</div></div>
-    ${issuesHTML(issues)}
-    ${keys.map(k=>{const its=groups[k]; const d0=parseLocal(k+'T00:00'); const isServe=k===dayKey(serve);
-      return `<div class="dayhdr"><h2>${fmtDay(d0)}</h2>${isServe?'<span class="pill">Feast day</span>':''}</div>
-      <div class="card">${its.map(it=>stepRow(it)).join('')}
-        ${isServe?`<div class="step"><div class="tm">${fmtTime(serve)}</div><div class="bd"><div class="nm">🍽️ Serve!</div></div></div>`:''}
-        ${isServe?ovenLane(items,d0,d0+DAY):''}
-      </div>`;}).join('')}
+  const dayOf=items.filter(i=>!i.ahead&&dayKey(i.start)===dayKey(serve));
+  return `${issuesHTML(issues,f)}
+    ${dayOf.length?`<div class="card flat small" style="background:var(--butterlt)">⏰ Feast-day alarm: <b>${fmtTime(Math.min(...dayOf.map(i=>i.start)))}</b> · oven busy ${(()=>{const o=dayOf.filter(i=>i.step.kind==='oven'||i.step.kind==='preheat'); return o.length?`${fmtTime(Math.min(...o.map(i=>i.start)))}–${fmtTime(Math.max(...o.map(i=>i.end)))}`:'—';})()}</div>`:''}
+    ${keys.map(k=>{ const d0=parseLocal(k+'T00:00'), isServe=k===dayKey(serve);
+      const list=[...groups[k].map(it=>({t:it.start,h:stepRow(it)})),...(isServe?arr.map(a=>({t:a.at,h:arrivalRow(a)})):[])].sort((a,b)=>a.t-b.t);
+      return `<div class="dayhdr"><h2>${fmtDay(d0)}</h2>${isServe?'<span class="pill">🍽️ Feast day</span>':'<span class="pill">Prep day</span>'}</div>
+        ${ganttHTML(items,f,d0,isServe)}${isServe?LEGEND:''}
+        <div class="card">${list.map(x=>x.h).join('')}${isServe?`<div class="servebar"><span>🍽️ Dig in</span><span>${fmtTime(serve)}</span></div>`:''}</div>`; }).join('')}
     <div class="ver">Build ${FEAST_BUILD}</div>`;
 }
+function toggleDone(k){ const f=F(); f.done[k]=!f.done[k]; rerender(); }
 
-function dishPhoto(d,big){ return d.photo?`background-image:url('${d.photo}')`:''; }
-function viewDishes(){
-  return `<div class="row" style="margin-bottom:12px"><h2 class="grow" style="font-size:22px">Dishes</h2><button class="btn" onclick="editDish()">＋ Add dish</button></div>
-  ${S.dishes.map(d=>{ const steps=d.steps.length; const tot=d.steps.filter(s=>s.timing!=='parallel').reduce((a,s)=>a+stepDur(s,d,'max'),0);
-    return `<div class="card dish" onclick="go('dish:${d.id}')"><div class="ph" style="${dishPhoto(d)}">${d.photo?'':esc(d.emoji||'🍽️')}</div>
-      <div class="grow"><h3>${esc(d.name)}</h3><div class="small muted">${esc(d.category||'')} · ${yieldText(d)} · ${steps} steps · ${fmtDur(tot)} total</div>
-      <div style="margin-top:4px">${d.ovenSolo?'<span class="chip lock">🔒 Oven to itself</span>':''}</div></div><span class="muted">›</span></div>`;}).join('')||'<div class="empty">No dishes yet.</div>'}`;
+/* ---------- RECIPES ---------- */
+const dishPhoto=d=>d.photo?`background-image:url('${d.photo}')`:'';
+function viewRecipes(){
+  const on=new Set(F().menu.map(m=>m.recipeId));
+  return `<div class="sec-h" style="margin-top:4px"><h2>Recipe vault</h2></div>
+  <div class="card newcard" onclick="editRecipe()"><div class="big">👨‍🍳</div><div class="disp" style="font-size:22px;color:var(--gravy)">Build a new recipe</div><div class="small muted">Ingredients, timing, directions — step by step</div></div>
+  ${S.recipes.map(r=>{ const tot=r.steps.filter(s=>s.timing!=='parallel').reduce((a,s)=>a+(Number(s.max)||0),0);
+    return `<div class="card dish" onclick="go('recipe:${r.id}')"><div class="ph" style="${dishPhoto(r)}">${r.photo?'':esc(r.emoji||'🍽️')}</div>
+      <div class="grow"><h3>${esc(r.name)}</h3><div class="small muted">${esc(r.category||'')} · makes ${yieldText(r,1)} · ${fmtDur(tot)} start to finish</div>
+      <div style="margin-top:4px;display:flex;gap:5px;flex-wrap:wrap">${on.has(r.id)?`<span class="chip off">✓ On ${esc(F().name)}</span>`:''}${r.ovenSolo?'<span class="chip lock">🔒 Oven hog</span>':''}${r.rating?`<span class="chip">${'★'.repeat(r.rating)}</span>`:''}</div></div><span class="muted" style="font-size:22px">›</span></div>`;}).join('')}`;
 }
-function viewDish(tab){
-  const id=tab.slice(5); const d=S.dishes.find(x=>x.id===id); if(!d){S.ui.tab='dishes';return viewDishes();}
-  const stars=d.rating?'★'.repeat(d.rating):'';
-  return `
-  <div class="row" style="margin-bottom:10px"><button class="btn sm ghost" onclick="go('dishes')">‹ Dishes</button><span class="grow"></span><button class="btn sm pine" onclick="editDish('${d.id}')">✏️ Edit</button></div>
-  <div class="hero" style="${dishPhoto(d)}"><div class="ov"><h2>${esc(d.emoji||'')} ${esc(d.name)}</h2><div class="small">${esc(d.category||'')}${stars?' · <span style="color:var(--gold)">'+stars+'</span>':''}</div></div></div>
-  <div class="card">
-    <label>Batch size</label>
-    <div class="seg">${BATCHES.map(b=>`<button class="${(d.batch||1)===b?'on':''}" onclick="setBatch('${d.id}',${b})">${fracStr(b)}×</button>`).join('')}</div>
-    <div class="small muted" style="margin-top:8px">Makes <b>${yieldText(d)}</b>${d.batch!==1?` (1× = ${fracStr(d.yieldQty)} ${esc(d.yieldUnit||'')}${d.yieldQty>1?'s':''})`:''}. Prep times scale with the batch; bake times don't.</div>
-  </div>
-  <div class="card meta">
-    ${d.source?`<span class="k">Source</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><a href="${esc(d.source)}" target="_blank" rel="noopener">${esc(d.source.replace(/^https?:\/\/(www\.)?/,''))}</a></span>`:''}
-    <span class="k">Ready</span><span>${Number(d.readyOffset)?fmtDur(d.readyOffset)+' before serving':'At serving time'}</span>
-    <span class="k">Oven</span><span>${d.ovenSolo?'Cooks alone — nothing else in the oven':'Can share the oven'}</span>
-  </div>
-  ${d.notes?`<div class="card small">📝 ${esc(d.notes)}</div>`:''}
-  <div class="card sec"><h3>Ingredients</h3>
-    ${d.ingredients.map(i=>{const q=ingQty(i,d); return `<div class="ing"><div class="q">${q==null?'—':esc(qtyText(q,i.unit))}</div><div>${esc(i.name)}${i.prep?`<span class="muted">, ${esc(i.prep)}</span>`:''}${i.optional?' <span class="pill">optional</span>':''}</div></div>`;}).join('')}
-  </div>
-  <div class="card sec"><h3>Timing steps</h3>
-    ${d.steps.map(s=>`<div class="ing"><div class="q" style="font-weight:600">${stepDur(s,d,'min')<stepDur(s,d,'max')?fmtDur(stepDur(s,d,'min'))+'–'+fmtDur(stepDur(s,d,'max')):fmtDur(stepDur(s,d,'max'))}</div><div>${esc(s.name)} <div class="chips" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px">${s.timing==='ahead'?'<span class="chip ahead">📅 Do ahead</span>':''}${s.timing==='parallel'?'<span class="chip">↔ Alongside previous</span>':''}${s.temp?`<span class="chip oven">🔥 ${s.temp}°</span>`:''}${s.handsOn?'<span class="chip hand">🙌</span>':'<span class="chip off">⏳</span>'}</div></div></div>`).join('')}
-  </div>
-  <div class="card sec"><h3>Directions</h3><ol class="dir">${d.directions.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`;
+function viewRecipe(tab){
+  const id=tab.slice(7), r=R(id); if(!r){S.ui.tab='recipes';return viewRecipes();}
+  const f=F(), mi=f.menu.findIndex(m=>m.recipeId===id), m=mi>=0?f.menu[mi]:null, batch=m?m.batch||1:1;
+  const D={batch};
+  return `<div class="row" style="margin-bottom:12px"><button class="btn sm ghost" onclick="go('recipes')">‹ Vault</button><span class="grow"></span><button class="btn sm gravy" onclick="editRecipe('${r.id}')">✏️ Edit</button></div>
+  <div class="hero" style="${dishPhoto(r)}"><div class="ov"><h2>${esc(r.emoji||'')} ${esc(r.name)}</h2><div class="small">${esc(r.category||'')}${r.rating?` · <span style="color:var(--butter)">${'★'.repeat(r.rating)}</span>`:''}</div></div></div>
+  <div class="card">${m?`<label>Batch for ${esc(f.name)}</label><div class="seg">${BATCHES.map(b=>`<button class="${batch===b?'on':''}" onclick="F().menu[${mi}].batch=${b};rerender()">${fracStr(b)}×</button>`).join('')}</div>
+    <div class="small muted" style="margin-top:8px">Makes <b>${yieldText(r,batch)}</b>. Prep times scale; bake times don't.</div>`
+    :`<div class="row"><div class="grow small muted">Not on ${esc(f.name)} yet.</div><button class="btn sm" onclick="F().menu.push({id:'m-'+uid(),recipeId:'${r.id}',batch:1,broughtBy:'',buffer:null,name:'',emoji:''});rerender()">＋ Add to the feast</button></div>`}</div>
+  <div class="card meta">${r.source?`<span class="k">Source</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><a href="${esc(r.source)}" target="_blank" rel="noopener">${esc(r.source.replace(/^https?:\/\/(www\.)?/,''))}</a></span>`:''}
+    <span class="k">Ready</span><span>${Number(r.readyOffset)?fmtDur(r.readyOffset)+' before serving':'Right at serving time'}</span>
+    <span class="k">Oven</span><span>${r.ovenSolo?'🔒 Hogs it — nothing else goes in':'Plays nice, can share'}</span></div>
+  ${r.notes?`<div class="card flat small" style="background:var(--butterlt)">📝 ${esc(r.notes)}</div>`:''}
+  <div class="card sec"><h3>Ingredients</h3>${r.ingredients.map(i=>{const q=i.qty==null?null:i.qty*batch; return `<div class="ing"><div class="q">${q==null?'—':esc(qtyText(q,i.unit))}</div><div class="grow">${esc(i.name)}${i.prep?`<span class="muted">, ${esc(i.prep)}</span>`:''}${i.optional?' <span class="pill">optional</span>':''}</div><span class="tiny muted">${esc(storeName(i.store))}</span></div>`;}).join('')}</div>
+  <div class="card sec"><h3>Timing</h3>${r.steps.map(s=>`<div class="ing"><div class="q" style="font-weight:700">${stepDur(s,D,'min')<stepDur(s,D,'max')?fmtDur(stepDur(s,D,'min'))+'–'+fmtDur(stepDur(s,D,'max')):fmtDur(stepDur(s,D,'max'))}</div><div>${esc(s.name)}<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px">${s.timing==='ahead'?'<span class="chip ahead">📅 Do ahead</span>':''}${s.timing==='parallel'?'<span class="chip">↔ Alongside previous</span>':''}${s.temp?`<span class="chip oven">🔥 ${s.temp}°</span>`:''}${s.handsOn?'<span class="chip hand">🙌</span>':'<span class="chip off">⏳</span>'}</div></div></div>`).join('')}</div>
+  <div class="card sec"><h3>Directions</h3><ol class="dir">${r.directions.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`;
 }
-function setBatch(id,b){ const d=S.dishes.find(x=>x.id===id); d.batch=b; save(); render(); }
 
-/* ---------- store list ---------- */
-function storeAgg(){
+/* ---------- STORE (Haul) ---------- */
+function storeAgg(f){
   const map={};
-  for(const d of S.dishes){
-    for(const i of d.ingredients){
+  for(const D of dishCtx(f)){ if(D.brought||!D.r)continue;
+    for(const i of D.r.ingredients){
       const key=i.name.trim().toLowerCase().replace(/\s+/g,' ');
-      const m=map[key]=map[key]||{key,name:i.name.trim(),section:i.section||'Other',pantry:!!i.pantry,parts:[],optionalAll:true,pack:null};
+      const m=map[key]=map[key]||{key,name:i.name.trim(),section:i.section||'Other',pantry:!!i.pantry,store:i.store||'stater',parts:[],optionalAll:true,pack:null};
       if(!i.optional)m.optionalAll=false;
       if(i.packSize)m.pack={size:i.packSize,unit:i.packUnit||i.unit,name:i.packName||'package'};
-      m.parts.push({dish:d,q:ingQty(i,d),unit:i.unit||'',prep:i.prep,optional:i.optional});
-    }
-  }
+      m.parts.push({D,q:i.qty==null?null:i.qty*D.batch,unit:i.unit||'',prep:i.prep});
+    } }
   for(const m of Object.values(map)){
-    // combine by unit family
-    const byFam={}; const loose=[];
-    for(const p of m.parts){
-      if(p.q==null){loose.push(p);continue;}
-      const u=UNIT[p.unit]; const fam=u?u[0]:'u:'+p.unit; const base=u?p.q*u[1]:p.q;
-      byFam[fam]=(byFam[fam]||0)+base;
-    }
-    m.totals=Object.entries(byFam).map(([fam,base])=>{
-      if(fam==='vol'||fam==='wt'){const [q,u]=bestUnit(fam,base); return {q,unit:u,fam,base};}
-      return {q:base,unit:fam.slice(2),fam};
-    });
-    m.asNeeded=loose.length>0;
-    // buy hint
-    if(m.pack&&m.totals.length===1){
-      const t=m.totals[0], pu=UNIT[m.pack.unit];
-      if(pu&&UNIT[t.unit]&&pu[0]===t.fam){ const n=t.base/(m.pack.size*pu[1]); m.buy=`buy ${Math.ceil(n-0.001)} × ${fracStr(m.pack.size)}-${m.pack.unit} ${m.pack.name}${Math.ceil(n-0.001)>1?'s':''}`; }
-    }
+    const byFam={}; let loose=false;
+    for(const p of m.parts){ if(p.q==null){loose=true;continue;} const u=UNIT[p.unit]; const fam=u?u[0]:'u:'+p.unit; byFam[fam]=(byFam[fam]||0)+(u?p.q*u[1]:p.q); }
+    m.totals=Object.entries(byFam).map(([fam,base])=>{ if(fam==='vol'||fam==='wt'){const [q,u]=bestUnit(fam,base);return {q,unit:u,fam,base};} return {q:base,unit:fam.slice(2),fam}; });
+    m.auto=m.totals.map(t=>qtyText(t.q,t.unit)).join(' + ')+(loose?(m.totals.length?' + ':'')+'as needed':'');
+    if(m.pack&&m.totals.length===1){ const t=m.totals[0], pu=UNIT[m.pack.unit];
+      if(pu&&t.fam===pu[0]){ const n=Math.ceil(t.base/(m.pack.size*pu[1])-0.001); m.buy=`≈ ${n} × ${fracStr(m.pack.size)}-${m.pack.unit} ${m.pack.name}${n>1?'s':''}`; } }
+    m.store=f.store.where[m.key]||m.store;
+    m.qty=f.store.qty[m.key]; m.amt=m.qty!=null&&m.qty!==''?m.qty:m.auto;
   }
+  for(const x of f.store.extras||[]) map['x:'+x.id]={key:'x:'+x.id,extra:x,name:x.name,section:x.section||'Other',pantry:false,store:f.store.where['x:'+x.id]||x.store||'stater',parts:[],amt:x.qty||'',auto:'',totals:[]};
   return Object.values(map);
 }
 function viewStore(){
-  const all=storeAgg();
-  if(!all.length)return `<div class="empty">Add dishes with ingredients and the store list builds itself.</div>`;
+  const f=F(), all=storeAgg(f);
+  if(!all.length)return `<div class="empty"><div class="big">🛒</div>Put some dishes on the menu and the haul list builds itself.</div>`;
   const buy=all.filter(m=>!m.pantry), pantry=all.filter(m=>m.pantry);
-  const left=buy.filter(m=>!S.got[m.key]).length;
-  const bySec={}; for(const m of buy)(bySec[m.section]=bySec[m.section]||[]).push(m);
-  const order=[...SECTIONS,...Object.keys(bySec).filter(s=>!SECTIONS.includes(s))];
-  return `<div class="row" style="margin-bottom:6px"><h2 class="grow" style="font-size:22px">Store List</h2><button class="btn sm ghost" onclick="resetGot()">Uncheck all</button></div>
-  <div class="small muted" style="margin:0 2px 6px">${left} of ${buy.length} items left · tap an item to see which dishes need it</div>
-  ${order.filter(s=>bySec[s]).map(s=>`<div class="store-sec">${esc(s)}</div><div class="card" style="padding:2px 14px">${bySec[s].sort((a,b)=>a.name.localeCompare(b.name)).map(storeItem).join('')}</div>`).join('')}
-  ${pantry.length?`<div class="store-sec">Check the pantry</div><div class="card" style="padding:2px 14px">${pantry.sort((a,b)=>a.name.localeCompare(b.name)).map(storeItem).join('')}</div>`:''}`;
+  const got=buy.filter(m=>f.store.got[m.key]).length, pct=buy.length?Math.round(got/buy.length*100):0;
+  let html=`<div class="card"><div class="row"><div class="grow"><div class="disp" style="font-size:22px;color:var(--gravy)">${got===buy.length&&buy.length?'Haul complete 🏆':'The Haul'}</div><div class="small muted">${got} of ${buy.length} grabbed${got===buy.length&&buy.length?' — your cart weighed more than you':''}</div></div>
+    <button class="btn xs ghost" onclick="resetGot()">Uncheck all</button></div><div class="prog" style="margin-top:10px"><i style="width:${pct}%"></i></div>
+    <div class="small muted" style="margin-top:8px">Tap an amount to change it · tap a name to see which dishes need it</div></div>`;
+  for(const [sk,sn,se,sc] of STORES){
+    const items=buy.filter(m=>m.store===sk);
+    html+=`<div class="storehdr"><div class="logo" style="background:${sc}">${se}</div><h2>${sn}</h2><span class="pill">${items.filter(m=>!f.store.got[m.key]).length} left</span></div>`;
+    if(!items.length){ html+=`<div class="card flat small muted">Nothing here.</div>`; }
+    else { const bySec={}; for(const m of items)(bySec[m.section]=bySec[m.section]||[]).push(m);
+      const order=[...SECTIONS,...Object.keys(bySec).filter(s=>!SECTIONS.includes(s))];
+      html+=`<div class="card" style="padding:4px 14px 8px">${order.filter(s=>bySec[s]).map(s=>`<div class="aisle">${esc(s)}</div>${bySec[s].sort((a,b)=>a.name.localeCompare(b.name)).map(storeItem).join('')}`).join('')}</div>`; }
+  }
+  html+=`<button class="btn sm ghost" style="margin:4px 0 6px" onclick="addExtra()">＋ Add something else to the list</button>`;
+  if(pantry.length)html+=`<div class="storehdr"><div class="logo" style="background:var(--butter)">🫙</div><h2>Check the pantry first</h2></div><div class="card" style="padding:4px 14px 8px">${pantry.sort((a,b)=>a.name.localeCompare(b.name)).map(storeItem).join('')}</div>`;
+  return html;
 }
 function storeItem(m){
-  const open=!!S.ui.openStore[m.key], got=!!S.got[m.key];
-  const amt=m.totals.map(t=>qtyText(t.q,t.unit)).join(' + ')+(m.asNeeded?(m.totals.length?' + ':'')+'as needed':'');
-  const k=esc(m.key.replace(/\\/g,'\\\\').replace(/'/g,"\\'"));
+  const f=F(), k=jsq(m.key), open=!!S.ui.openStore[m.key], got=!!f.store.got[m.key], ov=m.qty!=null&&m.qty!=='';
   return `<div class="si ${open?'open':''} ${got?'got':''}">
-    <div class="top"><button class="ck ${got?'on':''}" onclick="toggleGot('${k}')" aria-label="Got it">${got?'✓':''}</button>
-      <div class="nm" onclick="toggleOpen('${k}')">${esc(m.name)}${m.optionalAll?' <span class="pill">optional</span>':''}</div>
-      <div class="amt" onclick="toggleOpen('${k}')">${esc(amt)}${m.buy?`<div class="buy">${esc(m.buy)}</div>`:''}</div>
-      <span class="car" onclick="toggleOpen('${k}')">›</span></div>
-    <div class="sub">${m.parts.map(p=>`<div><span>${esc(p.dish.emoji||'🍽️')} ${esc(p.dish.name)}${p.prep?' · '+esc(p.prep):''}</span><span>${p.q==null?'as needed':esc(qtyText(p.q,p.unit))}</span></div>`).join('')}</div>
-  </div>`;
+    <div class="top"><button class="ck ${got?'on':''}" onclick="toggleGot('${k}')" aria-label="Bought it">${got?'✓':''}</button>
+      <div class="nm" onclick="toggleOpen('${k}')">${esc(m.name)}${m.optionalAll?' <span class="pill">optional</span>':''}${m.extra?' <span class="pill">added</span>':''}</div>
+      <div class="amt ${ov?'ov':''}" onclick="editQty('${k}')">${esc(m.amt||'—')}${m.buy&&!ov?`<div class="buy">${esc(m.buy)}</div>`:''}${ov&&m.auto?`<div class="buy">recipe: ${esc(m.auto)}</div>`:''}</div>
+      <select class="wh" onchange="setWhere('${k}',this.value)">${STORES.map(s=>`<option value="${s[0]}" ${m.store===s[0]?'selected':''}>${s[2]}</option>`).join('')}</select></div>
+    <div class="sub">${m.parts.map(p=>`<div><span>${esc(p.D.emoji)} ${esc(p.D.name)}${p.prep?' · '+esc(p.prep):''}</span><span>${p.q==null?'as needed':esc(qtyText(p.q,p.unit))}</span></div>`).join('')}${m.extra?`<div><span>Added by hand</span><button class="btn xs ghost" onclick="delExtra('${jsq(m.extra.id)}')">Remove</button></div>`:''}</div></div>`;
 }
-function toggleOpen(k){ S.ui.openStore[k]=!S.ui.openStore[k]; save(); render(); }
-function toggleGot(k){ S.got[k]=!S.got[k]; save(); render(); }
-function resetGot(){ if(confirm('Uncheck every item on the store list?')){S.got={};save();render();} }
-function toggleDone(k){ S.done[k]=!S.done[k]; save(); render(); }
+function toggleOpen(k){ S.ui.openStore[k]=!S.ui.openStore[k]; rerender(); }
+function toggleGot(k){ const f=F(); f.store.got[k]=!f.store.got[k]; rerender(); }
+function setWhere(k,v){ F().store.where[k]=v; rerender(); }
+function resetGot(){ if(confirm('Uncheck everything on the haul list?')){F().store.got={};rerender();} }
+function editQty(k){
+  const f=F(), m=storeAgg(f).find(x=>x.key===k); if(!m)return;
+  const t=m.totals&&m.totals.length===1?m.totals[0]:null;
+  const go=fac=>t?`<button class="btn sm butter" onclick="$('#qty-in').value='${jsq(qtyText(t.q*fac,t.unit))}'">${fac===1.5?'🧈 Go big ×1.5':'🐷 Go all in ×2'}</button>`:'';
+  modal(`<div class="sh"><h2>${esc(m.name)}</h2><button class="btn sm ghost" onclick="closeModal()">Cancel</button></div>
+    ${m.auto?`<div class="small muted" style="margin-bottom:8px">The recipes call for <b>${esc(m.auto)}</b>.</div>`:''}
+    <div class="fld"><label>How much are we actually buying?</label><input id="qty-in" value="${esc(m.amt||'')}" placeholder="e.g. 4 sticks"></div>
+    <div class="row wrap" style="margin-bottom:14px">${go(1.5)}${go(2)}</div>
+    <div class="row"><button class="btn" onclick="saveQty('${jsq(k)}')">Save</button>${m.auto?`<button class="btn ghost" onclick="delete F().store.qty['${jsq(k)}'];closeModal();rerender()">Back to recipe amount</button>`:''}</div>`);
+  setTimeout(()=>{const i=$('#qty-in'); i&&i.select();},50);
+}
+function saveQty(k){ const v=$('#qty-in').value.trim(), f=F(); if(k.startsWith('x:')){ const x=f.store.extras.find(e=>'x:'+e.id===k); if(x)x.qty=v; } else if(v)f.store.qty[k]=v; else delete f.store.qty[k]; closeModal(); rerender(); }
+function addExtra(){
+  modal(`<div class="sh"><h2>＋ Add to the haul</h2><button class="btn sm ghost" onclick="closeModal()">Cancel</button></div>
+    <div class="fld"><label>What</label><input id="ex-n" placeholder="Eggnog. Obviously."></div>
+    <div class="f2"><div class="fld"><label>How much</label><input id="ex-q" placeholder="2 cartons"></div>
+    <div class="fld"><label>Where</label><select id="ex-s">${STORES.map(s=>`<option value="${s[0]}">${s[2]} ${s[1]}</option>`).join('')}</select></div></div>
+    <div class="fld"><label>Aisle</label><select id="ex-a">${SECTIONS.map(s=>`<option ${s==='Other'?'selected':''}>${s}</option>`).join('')}</select></div>
+    <button class="btn" onclick="saveExtra()">Add it</button>`);
+  setTimeout(()=>$('#ex-n')&&$('#ex-n').focus(),50);
+}
+function saveExtra(){ const n=$('#ex-n').value.trim(); if(!n)return; const f=F(); f.store.extras=f.store.extras||[]; f.store.extras.push({id:uid(),name:n,qty:$('#ex-q').value.trim(),store:$('#ex-s').value,section:$('#ex-a').value}); closeModal(); rerender(); }
+function delExtra(id){ const f=F(); f.store.extras=f.store.extras.filter(x=>x.id!==id); rerender(); }
 
-/* ---------- cook mode ---------- */
+/* ---------- GO TIME ---------- */
 function nowMs(){ return S.ui.previewAt?parseLocal(S.ui.previewAt):Date.now(); }
 function viewCook(){
-  const {serve,items}=schedule();
-  const now=nowMs();
-  const active=items.filter(i=>i.start<=now&&now<i.end&&!S.done[i.key]);
-  const overdue=items.filter(i=>i.end<=now&&!S.done[i.key]);
-  const next=items.filter(i=>i.start>now&&!S.done[i.key]).slice(0,4);
-  const preview=S.ui.previewAt;
+  const f=F(), {serve,items}=schedule(f), now=nowMs(), preview=S.ui.previewAt;
+  const active=items.filter(i=>i.start<=now&&now<i.end&&!f.done[i.key]);
+  const overdue=items.filter(i=>i.end<=now&&!f.done[i.key]);
+  const ev=[...items.filter(i=>i.start>now&&!f.done[i.key]).map(i=>({t:i.start,i})),...arrivals(f).filter(a=>a.at>now).map(a=>({t:a.at,a}))].sort((a,b)=>a.t-b.t).slice(0,5);
   let body='';
-  if(now>=serve) body=`<div class="card now"><div class="lbl">It's feast time</div><div class="big">🍽️ Dig in!</div></div>`;
-  body+=active.map(i=>`<div class="card now"><div class="lbl">Right now · ${esc(i.dish.name)}</div><div class="big">${esc(i.step.name)}</div>
-      <div>${i.step.handsOn?'🙌 Hands-on':'⏳ Hands-off — go do something else'} · done by ${fmtTime(i.end)} <span class="cd">(${fmtCountdown(i.end-now)} left)</span></div>
-      ${i.checkAt&&now<i.checkAt?`<div class="small" style="margin-top:4px">⏰ Check at ${fmtTime(i.checkAt)}</div>`:''}
-      <button class="btn sm" style="margin-top:10px;background:var(--gold);color:#2a2420" onclick="toggleDone('${esc(i.key)}')">✓ Done</button></div>`).join('');
-  if(overdue.length) body+=`<div class="banner warn"><b>Not checked off yet</b>${overdue.map(i=>`<div class="row" style="margin-top:6px"><span class="grow">${esc(i.step.name)} <span class="muted">· ${esc(i.dish.name)}, was due ${fmtTime(i.end)}</span></span><button class="btn sm" onclick="toggleDone('${esc(i.key)}')">Done</button></div>`).join('')}</div>`;
-  if(next.length) body+=`<div class="dayhdr"><h2>Up next</h2></div><div class="card">${next.map(i=>`<div class="step"><div class="tm">${fmtTime(i.start)}<span class="e">${dayKey(i.start)===dayKey(now)?'in '+fmtCountdown(i.start-now):fmtShortDay(i.start)}</span></div><div class="bd"><div class="nm">${esc(i.step.name)}</div><div class="dn">${esc(i.dish.emoji||'')} ${esc(i.dish.name)}</div><div class="chips">${stepChips(i)}</div></div></div>`).join('')}</div>`;
-  if(!body) body=`<div class="empty">All caught up.</div>`;
-  return `<div class="card"><div class="row"><div class="grow"><div class="small muted">${preview?'Previewing':'Now'}</div><div style="font-weight:700">${fmtShortDay(now)} · ${fmtTime(now)}</div></div>
-    <div class="muted small" style="text-align:right">Serve in<br><b class="cd" style="color:var(--cran)">${fmtCountdown(serve-now)}</b></div></div>
-    <details style="margin-top:8px"><summary class="small muted">⏩ Preview a different time</summary>
-      <div class="row" style="margin-top:8px"><input type="datetime-local" value="${esc(preview||toLocalInput(Date.now()))}" onchange="S.ui.previewAt=this.value;save();render()"><button class="btn sm ghost" onclick="S.ui.previewAt='';save();render()">Live</button></div></details></div>
-  ${body}`;
+  if(now>=serve)body+=`<div class="card now"><div class="lbl">It's happening</div><div class="big">🍽️ Dig in. Nobody's counting.</div></div>`;
+  body+=active.map(i=>`<div class="card now"><div class="lbl">Right now · ${esc(i.D.emoji)} ${esc(i.D.name)}</div><div class="big">${esc(i.step.name)}</div>
+    <div>${i.step.handsOn?'🙌 Hands-on':'⏳ Hands-off — go sneak a snack'} · done by ${fmtTime(i.end)} <span class="cdn">(${fmtCountdown(i.end-now)} left)</span></div>
+    ${i.checkAt&&now<i.checkAt?`<div class="small" style="margin-top:4px">⏰ Peek at ${fmtTime(i.checkAt)}</div>`:''}
+    <button class="btn sm butter" style="margin-top:10px" onclick="toggleDone('${jsq(i.key)}')">✓ Done</button></div>`).join('');
+  if(overdue.length)body+=`<div class="banner warn"><b>Still not checked off</b>${overdue.map(i=>`<div class="row" style="margin-top:6px"><span class="grow">${esc(i.step.name)} <span class="muted">· ${esc(i.D.name)}, due ${fmtTime(i.end)}</span></span><button class="btn xs" onclick="toggleDone('${jsq(i.key)}')">Done</button></div>`).join('')}</div>`;
+  if(ev.length)body+=`<div class="dayhdr"><h2>Up next</h2></div><div class="card">${ev.map(e=>e.a?arrivalRow(e.a):`<div class="step"><div class="tm">${fmtTime(e.i.start)}<span class="e">${dayKey(e.i.start)===dayKey(now)?'in '+fmtCountdown(e.i.start-now):fmtShortDay(e.i.start)}</span></div><div class="bd"><div class="nm">${esc(e.i.step.name)}</div><div class="dn">${esc(e.i.D.emoji)} ${esc(e.i.D.name)}</div><div class="chips">${stepChips(e.i)}</div></div></div>`).join('')}</div>`;
+  if(!body)body=`<div class="empty"><div class="big">😴</div>All caught up. Go lie down.</div>`;
+  return `<div class="card"><div class="row"><div class="grow"><div class="small muted">${preview?'Previewing':'Right now'}</div><div style="font-weight:800">${fmtShortDay(now)} · ${fmtTime(now)}</div></div>
+    <div class="small muted" style="text-align:right">Food in<br><b class="disp" style="color:var(--cran);font-size:20px">${fmtCountdown(serve-now)}</b></div></div>
+    <details style="margin-top:8px" ${preview?'open':''}><summary class="small muted">⏩ Preview a different time</summary>
+      <div class="row" style="margin-top:8px"><input type="datetime-local" value="${esc(preview||toLocalInput(Date.now()))}" onchange="S.ui.previewAt=this.value;rerender()"><button class="btn sm ghost" onclick="S.ui.previewAt='';rerender()">Live</button></div></details></div>${body}`;
 }
 
 /* ---------- modals ---------- */
 function modal(html){ $('#modal-root').innerHTML=`<div class="modal" onclick="if(event.target===this)closeModal()"><div class="sheet">${html}</div></div>`; }
 function closeModal(){ $('#modal-root').innerHTML=''; }
-
 function openWhen(key){
-  const {serve,items}=schedule(); const it=items.find(i=>i.key===key); if(!it)return;
-  const latest=it.latestStart, earliest=it.earliestStart;
+  const f=F(), it=schedule(f).items.find(i=>i.key===key); if(!it)return;
   modal(`<div class="sh"><h2>📅 ${esc(it.step.name)}</h2><button class="btn sm ghost" onclick="closeModal()">Close</button></div>
-    <div class="small muted" style="margin-bottom:10px">${esc(it.dish.name)} · takes ${fmtDur(it.dMax)}</div>
+    <div class="small muted" style="margin-bottom:10px">${esc(it.D.name)} · takes ${fmtDur(it.dMax)}</div>
     <div class="banner good"><b>Suggested</b>${fmtDay(it.suggested)} at ${fmtTime(it.suggested)}</div>
-    <div class="fld"><label>Start</label><input id="when-in" type="datetime-local" value="${toLocalInput(it.start)}" ${earliest?`min="${toLocalInput(earliest)}"`:''} max="${toLocalInput(latest)}"></div>
-    <div class="small muted" style="margin-bottom:14px">Latest start: <b>${fmtShortDay(latest)} ${fmtTime(latest)}</b> (so it's done before the next step)${earliest?`<br>Earliest: ${fmtShortDay(earliest)} — keeps up to ${it.step.aheadMaxDays} days`:''}</div>
-    <div class="row"><button class="btn" onclick="saveWhen('${esc(key)}')">Save</button><button class="btn ghost" onclick="delete S.overrides['${esc(key)}'];save();closeModal();render()">Use suggested</button></div>`);
+    <div class="fld"><label>Start</label><input id="when-in" type="datetime-local" value="${toLocalInput(it.start)}" ${it.earliestStart?`min="${toLocalInput(it.earliestStart)}"`:''} max="${toLocalInput(it.latestStart)}"></div>
+    <div class="small muted" style="margin-bottom:14px">Latest start: <b>${fmtShortDay(it.latestStart)} ${fmtTime(it.latestStart)}</b> (so it's done before the next step)${it.earliestStart?`<br>Earliest: ${fmtShortDay(it.earliestStart)} — keeps up to ${it.step.aheadMaxDays} days`:''}</div>
+    <div class="row"><button class="btn" onclick="saveWhen('${jsq(key)}')">Save</button><button class="btn ghost" onclick="delete F().overrides['${jsq(key)}'];closeModal();rerender()">Use suggested</button></div>`);
 }
-function saveWhen(key){ const v=$('#when-in').value; if(!v)return; S.overrides[key]=v; save(); closeModal(); render(); }
-
-function openSettings(){
-  modal(`<div class="sh"><h2>⚙️ Feast settings</h2><button class="btn sm ghost" onclick="closeModal()">Close</button></div>
-    <div class="fld"><label>Feast name</label><input id="st-name" value="${esc(S.feast.name)}"></div>
-    <div class="f2"><div class="fld"><label>Serve at</label><input id="st-at" type="datetime-local" value="${esc(S.feast.serveAt)}"></div>
-    <div class="fld"><label>Ovens</label><select id="st-ov">${[1,2,3].map(n=>`<option ${S.feast.ovens==n?'selected':''}>${n}</option>`).join('')}</select></div></div>
-    <button class="btn" onclick="saveSettings()">Save</button>
-    <div class="card" style="margin-top:18px"><h3 style="font-size:16px;margin-bottom:6px">Backup</h3>
-      <div class="small muted" style="margin-bottom:10px">Data lives on this device. Export a backup before clearing Safari data.</div>
-      <div class="row" style="flex-wrap:wrap"><button class="btn sm pine" onclick="exportData()">⬇️ Export</button>
-      <label class="btn sm ghost" style="margin:0;color:var(--cran)">⬆️ Import<input type="file" accept="application/json" style="display:none" onchange="importData(this.files[0])"></label>
-      <button class="btn sm ghost" onclick="resetChecks()">Clear checkmarks</button></div></div>
+function saveWhen(key){ const v=$('#when-in').value; if(!v)return; F().overrides[key]=v; closeModal(); rerender(); }
+function openBackup(){
+  modal(`<div class="sh"><h2>💾 Backup</h2><button class="btn sm ghost" onclick="closeModal()">Close</button></div>
+    <div class="small muted" style="margin-bottom:12px">Everything lives on this device. Export before clearing Safari data or switching phones.</div>
+    <div class="row wrap"><button class="btn gravy" onclick="exportData()">⬇️ Export</button>
+    <label class="btn ghost" style="margin:0">⬆️ Import<input type="file" accept="application/json" style="display:none" onchange="importData(this.files[0])"></label>
+    <button class="btn ghost" onclick="if(confirm('Clear done checkmarks for this feast?')){F().done={};closeModal();rerender()}">Clear checkmarks</button></div>
     <div class="ver">Build ${FEAST_BUILD}</div>`);
 }
-function saveSettings(){ S.feast.name=$('#st-name').value.trim()||'Feast'; S.feast.serveAt=$('#st-at').value||S.feast.serveAt; S.feast.ovens=Number($('#st-ov').value)||1; save(); closeModal(); render(); }
 function exportData(){ const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=`feast-tracker-${dayKey(Date.now())}.json`; a.click(); }
-function importData(f){ if(!f)return; const r=new FileReader(); r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!d.dishes)throw 0; if(!confirm('Replace everything on this device with this backup?'))return; S=d; S.ui=S.ui||{tab:'timeline',openStore:{}}; save(); closeModal(); render(); }catch(e){alert('That file isn\'t a Feast Tracker backup.');} }; r.readAsText(f); }
-function resetChecks(){ if(confirm('Clear all done checkmarks on the timeline?')){S.done={};save();render();} }
+function importData(file){ if(!file)return; const rd=new FileReader(); rd.onload=()=>{ try{ let d=JSON.parse(rd.result); if(d.dishes&&!d.feasts)d=migrateV1(d); if(!d.feasts)throw 0; if(!confirm('Replace everything on this device with this backup?'))return; S=d; S.ui=S.ui||{tab:'plan',openStore:{}}; closeModal(); rerender(); }catch(e){alert('That file isn\'t a Feast Tracker backup.');} }; rd.readAsText(file); }
 
-/* ---------- dish editor ---------- */
+/* ---------- recipe builder ---------- */
 let ED=null;
-function blankDish(){ return {id:'dish-'+uid(),name:'',category:'Side Dish',emoji:'🍽️',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'pan',batch:1,ovenSolo:false,readyOffset:0,notes:'',ingredients:[],directions:[],steps:[]}; }
-function editDish(id){ const d=id?S.dishes.find(x=>x.id===id):blankDish(); ED=JSON.parse(JSON.stringify(d)); ED._new=!id; renderEditor(); }
+const ED_SECS=[['basics','1','Basics'],['ing','2','Ingredients'],['time','3','Timing'],['dir','4','Directions']];
+function blankRecipe(){ return {id:'r-'+uid(),name:'',category:'Side Dish',emoji:'🍽️',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'pan',ovenSolo:false,readyOffset:0,notes:'',ingredients:[],directions:[],steps:[]}; }
+function editRecipe(id){ const r=id?R(id):blankRecipe(); ED=JSON.parse(JSON.stringify(r)); ED._new=!id; ED._sec='basics'; renderEditor(); }
+function edSec(s){ ED._sec=s; renderEditor(); const sh=$('.sheet'); if(sh)sh.scrollTop=0; }
 function renderEditor(){
-  const d=ED;
-  modal(`<div class="sh"><h2>${d._new?'New dish':'Edit dish'}</h2><button class="btn sm ghost" onclick="closeModal()">Cancel</button><button class="btn sm" onclick="saveDish()">Save</button></div>
-  <div class="f2"><div class="fld" style="grid-column:span 2"><label>Name</label><input value="${esc(d.name)}" oninput="ED.name=this.value"></div>
-    <div class="fld"><label>Category</label><input value="${esc(d.category)}" oninput="ED.category=this.value"></div>
-    <div class="fld"><label>Emoji</label><input value="${esc(d.emoji)}" oninput="ED.emoji=this.value"></div>
-    <div class="fld"><label>1× makes (number)</label><input inputmode="decimal" value="${esc(fracStr(d.yieldQty))}" oninput="ED.yieldQty=parseQty(this.value)||1"></div>
-    <div class="fld"><label>…of what</label><input value="${esc(d.yieldUnit)}" placeholder="pan, serving, dozen" oninput="ED.yieldUnit=this.value"></div>
-    <div class="fld"><label>Ready before serving (min)</label><input inputmode="numeric" value="${esc(d.readyOffset||0)}" oninput="ED.readyOffset=Number(this.value)||0"></div>
-    <div class="fld"><label>Rating</label><select onchange="ED.rating=Number(this.value)">${[0,1,2,3,4,5].map(n=>`<option value="${n}" ${d.rating==n?'selected':''}>${n?'★'.repeat(n):'—'}</option>`).join('')}</select></div>
-    <div class="fld" style="grid-column:span 2"><label>Source link</label><input value="${esc(d.source)}" oninput="ED.source=this.value"></div></div>
-  <label class="tg fld"><input type="checkbox" ${d.ovenSolo?'checked':''} onchange="ED.ovenSolo=this.checked"> 🔒 Cooks alone — nothing else in the oven while it bakes</label>
-  <div class="fld"><label>Photo</label><div class="row"><div class="dish"><div class="ph" style="${dishPhoto(d)}">${d.photo?'':esc(d.emoji||'🍽️')}</div></div>
-    <label class="btn sm ghost" style="margin:0;color:var(--cran)">Choose photo<input type="file" accept="image/*" style="display:none" onchange="pickPhoto(this.files[0])"></label>
-    ${d.photo?`<button class="btn sm ghost" onclick="ED.photo='';renderEditor()">Remove</button>`:''}</div></div>
-  <div class="fld"><label>Notes</label><textarea style="min-height:70px" oninput="ED.notes=this.value">${esc(d.notes)}</textarea></div>
-
-  <h3 style="margin:16px 0 8px;font-size:17px">Ingredients <span class="small muted" style="font-family:inherit;font-weight:400">(amounts for 1×)</span></h3>
-  ${d.ingredients.map((i,ix)=>`<div class="erow">
-    <div class="f3"><div><label>Qty</label><input inputmode="decimal" value="${i.qty==null?'':esc(fracStr(i.qty))}" placeholder="as needed" onchange="ED.ingredients[${ix}].qty=parseQty(this.value)"></div>
-      <div><label>Unit</label><select onchange="ED.ingredients[${ix}].unit=this.value">${UNIT_LIST.map(u=>`<option ${i.unit===u?'selected':''}>${u}</option>`).join('')}</select></div>
-      <div><label>Aisle</label><select onchange="ED.ingredients[${ix}].section=this.value">${SECTIONS.map(s=>`<option ${i.section===s?'selected':''}>${s}</option>`).join('')}</select></div></div>
-    <div class="f2" style="margin-top:6px"><div><label>Item</label><input value="${esc(i.name)}" oninput="ED.ingredients[${ix}].name=this.value"></div><div><label>Prep note</label><input value="${esc(i.prep||'')}" placeholder="sliced thin" oninput="ED.ingredients[${ix}].prep=this.value"></div></div>
-    <div class="f3" style="margin-top:6px"><div><label>Sold as (size)</label><input inputmode="decimal" value="${i.packSize?esc(fracStr(i.packSize)):''}" placeholder="2" onchange="ED.ingredients[${ix}].packSize=parseQty(this.value)"></div>
-      <div><label>Unit</label><select onchange="ED.ingredients[${ix}].packUnit=this.value">${UNIT_LIST.map(u=>`<option ${(i.packUnit||'')===u?'selected':''}>${u}</option>`).join('')}</select></div>
-      <div><label>Package</label><input value="${esc(i.packName||'')}" placeholder="block" oninput="ED.ingredients[${ix}].packName=this.value"></div></div>
-    <div class="row" style="margin-top:8px;flex-wrap:wrap"><label class="tg"><input type="checkbox" ${i.pantry?'checked':''} onchange="ED.ingredients[${ix}].pantry=this.checked"> Pantry staple</label><label class="tg"><input type="checkbox" ${i.optional?'checked':''} onchange="ED.ingredients[${ix}].optional=this.checked"> Optional</label>
-      <span class="grow"></span><span class="tools" style="margin:0;display:flex;gap:6px">${rowTools('ingredients',ix)}</span></div>
-  </div>`).join('')}
-  <div class="row" style="flex-wrap:wrap;margin-bottom:6px"><button class="btn sm ghost" onclick="ED.ingredients.push({id:uid(),qty:null,unit:'',name:'',prep:'',section:'Produce'});renderEditor()">＋ Ingredient</button>
-    <button class="btn sm ghost" onclick="openPaste()">📋 Paste a list</button></div>
-
-  <h3 style="margin:16px 0 8px;font-size:17px">Timing steps <span class="small muted" style="font-family:inherit;font-weight:400">(in order; times for 1×)</span></h3>
-  ${d.steps.map((s,ix)=>`<div class="erow">
-    <div class="fld"><label>Step</label><input value="${esc(s.name)}" oninput="ED.steps[${ix}].name=this.value"></div>
-    <div class="f3"><div><label>Min (min)</label><input inputmode="numeric" value="${esc(s.min)}" onchange="ED.steps[${ix}].min=Number(this.value)||0;if(ED.steps[${ix}].max<ED.steps[${ix}].min)ED.steps[${ix}].max=ED.steps[${ix}].min;renderEditor()"></div>
-      <div><label>Max (min)</label><input inputmode="numeric" value="${esc(s.max)}" onchange="ED.steps[${ix}].max=Math.max(Number(this.value)||0,ED.steps[${ix}].min)"></div>
-      <div><label>Type</label><select onchange="ED.steps[${ix}].kind=this.value;renderEditor()">${[['prep','Prep'],['oven','Oven'],['preheat','Preheat'],['stove','Stovetop'],['rest','Rest / chill'],['other','Other']].map(([v,l])=>`<option value="${v}" ${s.kind===v?'selected':''}>${l}</option>`).join('')}</select></div></div>
-    <div class="f2" style="margin-top:6px"><div><label>When</label><select onchange="ED.steps[${ix}].timing=this.value;renderEditor()">${[['seq','In order, day of'],['parallel','Alongside the previous step'],['ahead','Do ahead (pick a day)']].map(([v,l])=>`<option value="${v}" ${s.timing===v?'selected':''}>${l}</option>`).join('')}</select></div>
-      ${(s.kind==='oven'||s.kind==='preheat')?`<div><label>Oven temp °F</label><input inputmode="numeric" value="${esc(s.temp||'')}" oninput="ED.steps[${ix}].temp=Number(this.value)||0"></div>`:'<div></div>'}</div>
-    ${s.timing==='ahead'?`<div class="f3" style="margin-top:6px"><div><label>Suggest day</label><select onchange="ED.steps[${ix}].aheadDay=Number(this.value)">${[-1,-2,-3].map(n=>`<option value="${n}" ${(s.aheadDay||-1)==n?'selected':''}>${-n} day${n<-1?'s':''} before</option>`).join('')}</select></div>
-      <div><label>At</label><input type="time" value="${esc(s.aheadTime||'19:00')}" onchange="ED.steps[${ix}].aheadTime=this.value"></div>
-      <div><label>Keeps (days)</label><input inputmode="numeric" value="${esc(s.aheadMaxDays||'')}" placeholder="3" onchange="ED.steps[${ix}].aheadMaxDays=Number(this.value)||0"></div></div>`:''}
-    <div class="fld" style="margin-top:6px"><label>Note</label><input value="${esc(s.note||'')}" oninput="ED.steps[${ix}].note=this.value"></div>
-    <div class="row" style="flex-wrap:wrap"><label class="tg"><input type="checkbox" ${s.handsOn?'checked':''} onchange="ED.steps[${ix}].handsOn=this.checked"> 🙌 Hands-on</label>
-      <label class="tg"><input type="checkbox" ${s.scales?'checked':''} onchange="ED.steps[${ix}].scales=this.checked"> Time grows with batch</label>
-      <span class="grow"></span><span style="display:flex;gap:6px" class="tools">${rowTools('steps',ix)}</span></div>
-  </div>`).join('')}
-  <button class="btn sm ghost" onclick="ED.steps.push({id:'s-'+uid(),name:'',kind:'prep',min:10,max:10,handsOn:true,scales:true,timing:'seq'});renderEditor()">＋ Step</button>
-
-  <h3 style="margin:18px 0 8px;font-size:17px">Directions <span class="small muted" style="font-family:inherit;font-weight:400">(one per line)</span></h3>
-  <textarea style="min-height:180px" oninput="ED.directions=this.value.split('\\n').map(x=>x.trim()).filter(Boolean)">${esc(d.directions.join('\n'))}</textarea>
-  ${d._new?'':`<button class="btn ghost" style="margin-top:20px;border-color:var(--bad);color:var(--bad)" onclick="deleteDish()">Delete dish</button>`}`);
+  const d=ED, sec=d._sec, si=ED_SECS.findIndex(x=>x[0]===sec);
+  let body='';
+  if(sec==='basics') body=`
+    <div class="fld"><label>What's it called?</label><input value="${esc(d.name)}" placeholder="Grandma's Unholy Stuffing" oninput="ED.name=this.value"></div>
+    <div class="f2"><div class="fld"><label>Category</label><input value="${esc(d.category)}" oninput="ED.category=this.value"></div>
+      <div class="fld"><label>Emoji</label><input value="${esc(d.emoji)}" oninput="ED.emoji=this.value"></div>
+      <div class="fld"><label>1× makes (number)</label><input inputmode="decimal" value="${esc(fracStr(d.yieldQty))}" onchange="ED.yieldQty=parseQty(this.value)||1"></div>
+      <div class="fld"><label>…of what</label><input value="${esc(d.yieldUnit)}" placeholder="pan, serving, dozen" oninput="ED.yieldUnit=this.value"></div>
+      <div class="fld"><label>Ready before serving (min)</label><input inputmode="numeric" value="${esc(d.readyOffset||0)}" oninput="ED.readyOffset=Number(this.value)||0"></div>
+      <div class="fld"><label>Rating</label><select onchange="ED.rating=Number(this.value)">${[0,1,2,3,4,5].map(n=>`<option value="${n}" ${d.rating==n?'selected':''}>${n?'★'.repeat(n):'—'}</option>`).join('')}</select></div></div>
+    <div class="fld"><label>Source link</label><input value="${esc(d.source)}" oninput="ED.source=this.value"></div>
+    <label class="tg fld"><input type="checkbox" ${d.ovenSolo?'checked':''} onchange="ED.ovenSolo=this.checked"> 🔒 Oven hog — nothing else goes in while it bakes</label>
+    <div class="fld"><label>Photo</label><div class="row"><div class="dish"><div class="ph" style="${dishPhoto(d)}">${d.photo?'':esc(d.emoji||'🍽️')}</div></div>
+      <label class="btn sm ghost" style="margin:0">Choose photo<input type="file" accept="image/*" style="display:none" onchange="pickPhoto(this.files[0])"></label>
+      ${d.photo?`<button class="btn sm ghost" onclick="ED.photo='';renderEditor()">Remove</button>`:''}</div></div>
+    <div class="fld"><label>Notes</label><textarea style="min-height:70px" oninput="ED.notes=this.value">${esc(d.notes)}</textarea></div>`;
+  if(sec==='ing') body=`<div class="small muted" style="margin-bottom:10px">Amounts for 1× (${esc(yieldText(d,1))}). The haul list adds these up across dishes.</div>
+    ${d.ingredients.map((i,ix)=>`<div class="erow">
+      <div class="f2"><div><label>Item</label><input value="${esc(i.name)}" oninput="ED.ingredients[${ix}].name=this.value"></div><div><label>Prep note</label><input value="${esc(i.prep||'')}" placeholder="sliced thin" oninput="ED.ingredients[${ix}].prep=this.value"></div></div>
+      <div class="f3" style="margin-top:6px"><div><label>Qty</label><input inputmode="decimal" value="${i.qty==null?'':esc(fracStr(i.qty))}" placeholder="as needed" onchange="ED.ingredients[${ix}].qty=parseQty(this.value)"></div>
+        <div><label>Unit</label><select onchange="ED.ingredients[${ix}].unit=this.value">${UNIT_LIST.map(u=>`<option ${i.unit===u?'selected':''}>${u}</option>`).join('')}</select></div>
+        <div><label>Store</label><select onchange="ED.ingredients[${ix}].store=this.value">${STORES.map(s=>`<option value="${s[0]}" ${(i.store||'stater')===s[0]?'selected':''}>${s[1]}</option>`).join('')}</select></div></div>
+      <div class="f3" style="margin-top:6px"><div><label>Aisle</label><select onchange="ED.ingredients[${ix}].section=this.value">${SECTIONS.map(s=>`<option ${i.section===s?'selected':''}>${s}</option>`).join('')}</select></div>
+        <div><label>Sold as (size)</label><input inputmode="decimal" value="${i.packSize?esc(fracStr(i.packSize)):''}" placeholder="2" onchange="ED.ingredients[${ix}].packSize=parseQty(this.value)"></div>
+        <div><label>Unit · package</label><div class="row" style="gap:4px"><select style="padding:9px 4px" onchange="ED.ingredients[${ix}].packUnit=this.value">${UNIT_LIST.map(u=>`<option ${(i.packUnit||'')===u?'selected':''}>${u}</option>`).join('')}</select><input value="${esc(i.packName||'')}" placeholder="block" oninput="ED.ingredients[${ix}].packName=this.value"></div></div></div>
+      <div class="row wrap" style="margin-top:8px"><label class="tg"><input type="checkbox" ${i.pantry?'checked':''} onchange="ED.ingredients[${ix}].pantry=this.checked"> Pantry staple</label><label class="tg"><input type="checkbox" ${i.optional?'checked':''} onchange="ED.ingredients[${ix}].optional=this.checked"> Optional</label>
+        <span class="grow"></span><span class="tools" style="display:flex;gap:6px">${rowTools('ingredients',ix)}</span></div></div>`).join('')}
+    <div class="row wrap"><button class="btn sm" onclick="ED.ingredients.push({id:uid(),qty:null,unit:'',name:'',prep:'',section:'Produce',store:'stater'});renderEditor()">＋ Ingredient</button><button class="btn sm ghost" onclick="openPaste()">📋 Paste a whole list</button></div>`;
+  if(sec==='time') body=`<div class="small muted" style="margin-bottom:10px">List the steps in order. The app counts backward from serve time. Use <b>Do ahead</b> for night-before jobs and <b>Alongside</b> for things like preheating.</div>
+    ${d.steps.map((s,ix)=>`<div class="erow">
+      <div class="fld"><label>Step ${ix+1}</label><input value="${esc(s.name)}" placeholder="Bake, covered" oninput="ED.steps[${ix}].name=this.value"></div>
+      <div class="f3"><div><label>Min time</label><input inputmode="numeric" value="${esc(s.min)}" onchange="ED.steps[${ix}].min=Number(this.value)||0;if(ED.steps[${ix}].max<ED.steps[${ix}].min)ED.steps[${ix}].max=ED.steps[${ix}].min;renderEditor()"></div>
+        <div><label>Max time</label><input inputmode="numeric" value="${esc(s.max)}" onchange="ED.steps[${ix}].max=Math.max(Number(this.value)||0,ED.steps[${ix}].min)"></div>
+        <div><label>Type</label><select onchange="ED.steps[${ix}].kind=this.value;renderEditor()">${[['prep','Prep'],['oven','Oven'],['preheat','Preheat'],['stove','Stovetop'],['rest','Rest / chill'],['other','Other']].map(([v,l])=>`<option value="${v}" ${s.kind===v?'selected':''}>${l}</option>`).join('')}</select></div></div>
+      <div class="f2" style="margin-top:6px"><div><label>When</label><select onchange="ED.steps[${ix}].timing=this.value;renderEditor()">${[['seq','In order, day of'],['parallel','Alongside previous step'],['ahead','Do ahead (pick a day)']].map(([v,l])=>`<option value="${v}" ${s.timing===v?'selected':''}>${l}</option>`).join('')}</select></div>
+        ${(s.kind==='oven'||s.kind==='preheat')?`<div><label>Oven °F</label><input inputmode="numeric" value="${esc(s.temp||'')}" oninput="ED.steps[${ix}].temp=Number(this.value)||0"></div>`:'<div></div>'}</div>
+      ${s.timing==='ahead'?`<div class="f3" style="margin-top:6px"><div><label>Suggest</label><select onchange="ED.steps[${ix}].aheadDay=Number(this.value)">${[-1,-2,-3].map(n=>`<option value="${n}" ${(s.aheadDay||-1)==n?'selected':''}>${-n} day${n<-1?'s':''} before</option>`).join('')}</select></div>
+        <div><label>At</label><input type="time" value="${esc(s.aheadTime||'19:00')}" onchange="ED.steps[${ix}].aheadTime=this.value"></div>
+        <div><label>Keeps (days)</label><input inputmode="numeric" value="${esc(s.aheadMaxDays||'')}" placeholder="3" onchange="ED.steps[${ix}].aheadMaxDays=Number(this.value)||0"></div></div>`:''}
+      <div class="fld" style="margin-top:6px"><label>Note</label><input value="${esc(s.note||'')}" oninput="ED.steps[${ix}].note=this.value"></div>
+      <div class="row wrap"><label class="tg"><input type="checkbox" ${s.handsOn?'checked':''} onchange="ED.steps[${ix}].handsOn=this.checked"> 🙌 Hands-on</label>
+        <label class="tg"><input type="checkbox" ${s.scales?'checked':''} onchange="ED.steps[${ix}].scales=this.checked"> Takes longer for bigger batches</label>
+        <span class="grow"></span><span style="display:flex;gap:6px" class="tools">${rowTools('steps',ix)}</span></div></div>`).join('')}
+    <button class="btn sm" onclick="ED.steps.push({id:'s-'+uid(),name:'',kind:'prep',min:10,max:10,handsOn:true,scales:true,timing:'seq'});renderEditor()">＋ Step</button>`;
+  if(sec==='dir') body=`<div class="small muted" style="margin-bottom:8px">One step per line.</div>
+    <textarea style="min-height:260px" oninput="ED.directions=this.value.split('\\n').map(x=>x.trim()).filter(Boolean)">${esc(d.directions.join('\n'))}</textarea>
+    ${d._new?'':`<button class="btn ghost" style="margin-top:20px;color:var(--bad)" onclick="deleteRecipe()">Delete recipe</button>`}`;
+  modal(`<div class="sh"><h2>${d._new?'👨‍🍳 New recipe':'✏️ '+esc(d.name||'Recipe')}</h2><button class="btn sm ghost" onclick="closeModal()">Cancel</button><button class="btn sm" onclick="saveRecipe()">Save</button></div>
+    <div class="steps-nav">${ED_SECS.map(([k,n,l])=>`<button class="${sec===k?'on':''}" onclick="edSec('${k}')">${n}<br>${l}</button>`).join('')}</div>
+    ${body}
+    <div class="row" style="margin-top:18px">${si>0?`<button class="btn ghost" onclick="edSec('${ED_SECS[si-1][0]}')">‹ Back</button>`:''}<span class="grow"></span>${si<ED_SECS.length-1?`<button class="btn butter" onclick="edSec('${ED_SECS[si+1][0]}')">Next: ${ED_SECS[si+1][2]} ›</button>`:`<button class="btn" onclick="saveRecipe()">Save recipe</button>`}</div>`);
 }
 function rowTools(list,ix){ return `<button onclick="mvRow('${list}',${ix},-1)">▲</button><button onclick="mvRow('${list}',${ix},1)">▼</button><button onclick="ED.${list}.splice(${ix},1);renderEditor()">🗑</button>`; }
 function mvRow(list,ix,dir){ const a=ED[list],j=ix+dir; if(j<0||j>=a.length)return; [a[ix],a[j]]=[a[j],a[ix]]; renderEditor(); }
-function saveDish(){
-  if(!ED.name.trim()){alert('Give the dish a name.');return;}
+function saveRecipe(){
+  if(!ED.name.trim()){ ED._sec='basics'; renderEditor(); alert('Give it a name first.'); return; }
   ED.ingredients=ED.ingredients.filter(i=>i.name.trim()); ED.steps=ED.steps.filter(s=>s.name.trim());
-  const isNew=ED._new; delete ED._new;
-  if(isNew)S.dishes.push(ED); else S.dishes[S.dishes.findIndex(x=>x.id===ED.id)]=ED;
-  save(); closeModal(); S.ui.tab='dish:'+ED.id; render();
+  const isNew=ED._new; delete ED._new; delete ED._sec;
+  if(isNew)S.recipes.push(ED); else S.recipes[S.recipes.findIndex(x=>x.id===ED.id)]=ED;
+  const id=ED.id; closeModal();
+  if(isNew&&confirm(`Add ${ED.name} to ${F().name}?`))F().menu.push({id:'m-'+uid(),recipeId:id,batch:1,broughtBy:'',buffer:null,name:'',emoji:''});
+  S.ui.tab='recipe:'+id; rerender();
 }
-function deleteDish(){ if(!confirm(`Delete ${ED.name}?`))return; S.dishes=S.dishes.filter(x=>x.id!==ED.id); save(); closeModal(); go('dishes'); }
-function pickPhoto(f){ if(!f)return; const img=new Image(); img.onload=()=>{ const c=document.createElement('canvas'); const sc=Math.min(1,900/Math.max(img.width,img.height)); c.width=img.width*sc; c.height=img.height*sc; c.getContext('2d').drawImage(img,0,0,c.width,c.height); ED.photo=c.toDataURL('image/jpeg',0.72); renderEditor(); }; img.src=URL.createObjectURL(f); }
-
-// paste ingredients: "2 1/2 lb russet potatoes, peeled"
+function deleteRecipe(){ if(!confirm(`Delete ${ED.name} from the vault? It comes off every feast menu too.`))return; const id=ED.id; S.recipes=S.recipes.filter(x=>x.id!==id); S.feasts.forEach(f=>f.menu=f.menu.filter(m=>m.recipeId!==id)); closeModal(); go('recipes'); }
+function pickPhoto(file){ if(!file)return; const img=new Image(); img.onload=()=>{ const c=document.createElement('canvas'); const sc=Math.min(1,900/Math.max(img.width,img.height)); c.width=img.width*sc; c.height=img.height*sc; c.getContext('2d').drawImage(img,0,0,c.width,c.height); ED.photo=c.toDataURL('image/jpeg',0.72); renderEditor(); }; img.src=URL.createObjectURL(file); }
 function openPaste(){
-  const keep=ED;
   $('#modal-root').insertAdjacentHTML('beforeend',`<div class="modal" id="paste-m" style="z-index:60"><div class="sheet"><div class="sh"><h2>📋 Paste ingredients</h2><button class="btn sm ghost" onclick="document.getElementById('paste-m').remove()">Cancel</button></div>
     <div class="small muted" style="margin-bottom:8px">One per line, like “2 1/2 lb russet potatoes, peeled”.</div>
-    <textarea id="paste-t" style="min-height:200px"></textarea><button class="btn" style="margin-top:10px" onclick="doPaste()">Add</button></div></div>`);
+    <textarea id="paste-t" style="min-height:200px"></textarea><button class="btn" style="margin-top:10px" onclick="doPaste()">Add them</button></div></div>`);
 }
 function doPaste(){
   const lines=$('#paste-t').value.split('\n').map(x=>x.trim().replace(/^[-•*]\s*/,'')).filter(Boolean);
   const unitRe=/^(tsp|teaspoons?|tbsp|tablespoons?|cups?|c\.|oz|ounces?|lbs?|pounds?|g|grams?|kg|sticks?|blocks?|bunch(?:es)?|cloves?|cans?|packages?|pkgs?|pints?|quarts?|pinch(?:es)?|fl oz)\b\.?/i;
   const norm={teaspoon:'tsp',teaspoons:'tsp',tablespoon:'tbsp',tablespoons:'tbsp',cups:'cup','c.':'cup',ounce:'oz',ounces:'oz',lbs:'lb',pound:'lb',pounds:'lb',gram:'g',grams:'g',sticks:'stick',blocks:'block',bunches:'bunch',cloves:'clove',cans:'can',packages:'package',pkg:'package',pkgs:'package',pints:'pint',quarts:'quart',pinches:'pinch'};
-  for(let l of lines){
+  for(const l of lines){
     const m=l.match(/^([\d\s\/.½⅓⅔¼¾⅛⅜⅝⅞-]+)\s*(.*)$/); let qty=null,rest=l,unit='';
     if(m&&parseQty(m[1])!=null){qty=parseQty(m[1]);rest=m[2];}
     const u=rest.match(unitRe); if(u){unit=u[1].toLowerCase(); unit=norm[unit]||unit; rest=rest.slice(u[0].length).trim();}
     let [name,...prep]=rest.split(','); name=(name||'').trim(); name=name.charAt(0).toUpperCase()+name.slice(1);
-    ED.ingredients.push({id:uid(),qty,unit,name,prep:prep.join(',').trim(),section:guessSection(name)});
+    const section=guessSection(name);
+    ED.ingredients.push({id:uid(),qty,unit,name,prep:prep.join(',').trim(),section,store:'stater',pantry:section==='Spices'});
   }
   renderEditor();
 }
 function guessSection(n){ n=n.toLowerCase();
-  if(/salt|pepper|cinnamon|nutmeg|paprika|thyme dried|oregano|cumin|spice|vanilla/.test(n))return 'Spices';
-  if(/butter|milk|cream|cheese|cheddar|gruy|parmesan|egg|yogurt|sour cream/.test(n))return 'Dairy & Eggs';
+  if(/salt|pepper|cinnamon|nutmeg|paprika|oregano|cumin|spice|vanilla/.test(n))return 'Spices';
+  if(/butter|milk|cream|cheese|cheddar|gruy|parmesan|egg|yogurt/.test(n))return 'Dairy & Eggs';
   if(/turkey|ham|beef|chicken|pork|bacon|sausage|rib|shrimp|fish/.test(n))return 'Meat & Seafood';
   if(/potato|onion|garlic|celery|carrot|thyme|rosemary|sage|parsley|lettuce|apple|lemon|orange|bean|herb/.test(n))return 'Produce';
   if(/bread|roll|bun/.test(n))return 'Bakery';
@@ -644,8 +884,10 @@ function guessSection(n){ n=n.toLowerCase();
   return 'Pantry'; }
 
 /* ---------- boot ---------- */
-render();
-setInterval(()=>{ if(S.ui.tab==='cook'&&!$('.modal'))render(); },30000);
+save(); render();
+setInterval(()=>{ const c=$('#cdown'); if(c)c.innerHTML=countdownHTML();
+  const busy=$('.modal')||(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName));
+  if(S.ui.tab==='cook'&&!busy)render(); },30000);
 if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
 </script>
 </body>
