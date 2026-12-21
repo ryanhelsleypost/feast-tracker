@@ -222,7 +222,7 @@ ol.dir li{margin:0 0 10px}
 <div id="app"></div>
 <div id="modal-root"></div>
 <script>
-const FEAST_BUILD='2026-12-20-V3-RECIPES';
+const FEAST_BUILD='2026-12-20-V4-FIXINS';
 const LS_KEY='feast_tracker_v2', LS_V1='feast_tracker_v1';
 
 /* ---------- helpers ---------- */
@@ -248,7 +248,11 @@ const LANE_EMO=['🥔','🦃','🥧','🍞','🥗','🍠','🧀','🍖'];
 /* ---------- quantities & units ---------- */
 const UNIT={ tsp:['vol',1], tbsp:['vol',3], cup:['vol',48], pint:['vol',96], quart:['vol',192], gal:['vol',768], 'fl oz':['vol',6],
   stick:['vol',24], oz:['wt',1], lb:['wt',16], g:['wt',1/28.3495], kg:['wt',35.274] };
-const UNIT_LIST=['','each','tsp','tbsp','cup','fl oz','pint','quart','gal','oz','lb','g','kg','stick','block','bunch','clove','can','package','pinch'];
+const UNIT_LIST=['','each','tsp','tbsp','cup','fl oz','pint','quart','gal','oz','lb','g','kg','stick','block','bunch','clove','can','jar','box','bag','bottle','12-pack','case','package','pinch'];
+const TAGS=[['appetizer','🫒','Appetizers'],['side','🥗','Sides'],['main','🍖','Main course'],['dessert','🍰','Dessert'],['drink','🥤','Drinks']];
+const tagOf=r=>(r&&r.tags&&r.tags[0])||'other';
+const tagIdx=t=>{const i=TAGS.findIndex(x=>x[0]===t);return i<0?99:i;};
+const tagChips=r=>(r.tags||[]).map(t=>{const x=TAGS.find(z=>z[0]===t);return x?`<span class="chip">${x[1]} ${x[2]}</span>`:'';}).join('');
 const SECTIONS=['Produce','Meat & Seafood','Dairy & Eggs','Bakery','Pantry','Spices','Frozen','Drinks','Other'];
 const STORES=[['stater','Stater Bros','🛒','#e2425b'],['costco','Costco','📦','#2f6f8f'],['other','Other','🏪','#7a2e66']];
 const storeName=k=>(STORES.find(s=>s[0]===k)||STORES[2])[1];
@@ -276,7 +280,7 @@ function parseQty(s){
   }
   return any?tot:null;
 }
-function plural(unit,q){ if(!unit||unit==='each')return ''; const nopl=['tsp','tbsp','oz','lb','g','kg','fl oz','gal']; if(nopl.includes(unit)||q<=1)return unit; if(unit==='pinch')return 'pinches'; if(unit==='bunch')return 'bunches'; return unit+'s'; }
+function plural(unit,q){ if(!unit||unit==='each')return ''; const nopl=['tsp','tbsp','oz','lb','g','kg','fl oz','gal']; if(nopl.includes(unit)||q<=1)return unit; if(unit==='pinch')return 'pinches'; if(/(x|ch|sh)$/.test(unit))return unit+'es'; return unit+'s'; }
 function qtyText(q,unit){ if(q==null)return ''; return `${fracStr(q)} ${plural(unit,q)}`.trim(); }
 function bestUnit(fam,base){ if(fam==='wt'){ return base>=16?[base/16,'lb']:[base,'oz']; } if(base>=12)return [base/48,'cup']; if(base>=3)return [base/3,'tbsp']; return [base,'tsp']; }
 
@@ -500,14 +504,41 @@ const BUILTINS=[
       ST('d-bake','Bake until golden','oven',18,20,{temp:375,handsOn:false}),
       ST('d-brush','Brush with melted butter','prep',2,2,{scales:false}),
     ]},
+  // ---- store-bought / quantity items ----
+  { id:'r-ham',v:1,simple:true,pickup:true,defaultQty:8,tags:['main'],name:'Honey Baked Ham',category:'Main',emoji:'🍖',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'lb',ovenSolo:false,readyOffset:0,
+    notes:'Pre-ordered. Set the size (lb) and pickup day/time on the Plan tab. It comes fully cooked; the timeline just has you pull it from the fridge before serving.',
+    ingredients:[I(1,'lb','Honey baked ham','pre-order pickup','Meat & Seafood',{skip:true})],directions:['Pick it up.','Pull it from the fridge to come up toward room temp before serving.','Plate it and fan out the slices.'],
+    steps:[ST('h-out','Pull ham from the fridge','rest',30,60,{handsOn:false}),ST('h-plate','Plate the ham','prep',10,10,{scales:false})]},
+  { id:'r-olives',v:1,simple:true,defaultQty:2,tags:['appetizer'],name:'Olives',category:'Appetizer',emoji:'🫒',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'can',notes:'',ingredients:[I(1,'can','Black olives','','Pantry')],directions:[],steps:[]},
+  { id:'r-cranjelly',v:1,simple:true,defaultQty:1,tags:['side'],name:'Cranberry Jelly',category:'Side Dish',emoji:'🥫',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'can',notes:'The jellied kind — can ridges are mandatory.',ingredients:[I(1,'can','Jellied cranberry sauce','','Pantry')],directions:[],steps:[]},
+  { id:'r-cransauce',v:1,simple:true,defaultQty:1,tags:['side'],name:'Cranberry Sauce',category:'Side Dish',emoji:'🍒',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'can',notes:'Whole berry.',ingredients:[I(1,'can','Whole berry cranberry sauce','','Pantry')],directions:[],steps:[]},
+  { id:'r-gravy',v:1,simple:true,defaultQty:2,tags:['side'],name:'Jarred Turkey Gravy',category:'Side Dish',emoji:'🥣',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'jar',notes:'',ingredients:[I(1,'jar','Turkey gravy','jarred','Pantry')],directions:['Warm in a saucepan over medium, stirring, until hot.'],
+    steps:[ST('gv-heat','Warm the gravy on the stove','stove',5,10,{handsOn:true,scales:false})]},
+  { id:'r-stuffing',v:1,simple:true,defaultQty:3,tags:['side'],name:'Stove Top Stuffing (Pork)',category:'Side Dish',emoji:'🍞',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'box',
+    notes:'Water and butter amounts are the usual per-box directions for a 6 oz box — double-check the back of the box.',
+    ingredients:[I(1,'box','Stove Top stuffing mix, pork','6 oz box','Pantry'),I(1.5,'cup','Water','','Other',{skip:true}),I(4,'tbsp','Butter','for stuffing','Dairy & Eggs')],
+    directions:['Bring the water and butter to a boil in a saucepan.','Stir in the stuffing mix, cover, and take it off the heat.','Let it stand 5 minutes, then fluff with a fork.'],
+    steps:[ST('sf-boil','Boil water + butter','stove',5,8,{handsOn:false,scales:false}),ST('sf-stand','Stir in mix, cover, off heat','rest',5,5,{handsOn:false,scales:false}),ST('sf-fluff','Fluff with a fork','prep',1,1,{scales:false})]},
+  { id:'r-coke',v:1,simple:true,defaultQty:1,tags:['drink'],name:'Coke',category:'Drinks',emoji:'🥤',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'12-pack',notes:'',ingredients:[I(1,'12-pack','Coke','','Drinks')],directions:[],steps:[]},
+  { id:'r-dietcoke',v:1,simple:true,defaultQty:1,tags:['drink'],name:'Diet Coke',category:'Drinks',emoji:'🥤',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'12-pack',notes:'',ingredients:[I(1,'12-pack','Diet Coke','','Drinks')],directions:[],steps:[]},
+  { id:'r-drpepper',v:1,simple:true,defaultQty:1,tags:['drink'],name:'Dr Pepper',category:'Drinks',emoji:'🥤',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'12-pack',notes:'',ingredients:[I(1,'12-pack','Dr Pepper','','Drinks')],directions:[],steps:[]},
+  { id:'r-beer',v:1,simple:true,defaultQty:1,tags:['drink'],name:'Beer',category:'Drinks',emoji:'🍺',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'12-pack',notes:'Rename it to the brand you actually buy.',ingredients:[I(1,'12-pack','Beer','','Drinks')],directions:[],steps:[]},
+  { id:'r-water',v:1,simple:true,defaultQty:1,tags:['drink'],name:'Bottled Water',category:'Drinks',emoji:'💧',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'case',notes:'',ingredients:[I(1,'case','Bottled water','','Drinks',{store:'costco'})],directions:[],steps:[]},
+  { id:'r-ice',v:1,simple:true,defaultQty:2,tags:['drink'],name:'Bags of Ice',category:'Drinks',emoji:'🧊',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'bag',notes:'Buy it last.',ingredients:[I(1,'bag','Ice','','Frozen')],directions:[],steps:[]},
+  // ---- recipe shells to fill in ----
+  { id:'r-deviled',v:1,tags:['appetizer'],name:'Deviled Eggs',category:'Appetizer',emoji:'🥚',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'platter',ovenSolo:false,readyOffset:0,notes:'Recipe shell — tap Edit to add ingredients, timing and directions.',ingredients:[],directions:[],steps:[]},
+  { id:'r-pastasalad',v:1,tags:['side'],name:'Amanda\'s Pasta Salad',category:'Side Dish',emoji:'🥗',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'bowl',ovenSolo:false,readyOffset:0,notes:'Recipe shell — tap Edit to add ingredients, timing and directions.',ingredients:[],directions:[],steps:[]},
+  { id:'r-pudding',v:1,tags:['dessert'],name:'Amanda\'s Cherry Vanilla Pudding Dish',category:'Dessert',emoji:'🍒',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'dish',ovenSolo:false,readyOffset:0,notes:'Recipe shell — tap Edit to add ingredients, timing and directions.',ingredients:[],directions:[],steps:[]},
+  { id:'r-mexgreen',v:1,tags:['side'],name:'Mexican Green Stuff',category:'Side Dish',emoji:'🌶️',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'dish',ovenSolo:false,readyOffset:0,notes:'Recipe shell — tap Edit to add ingredients, timing and directions.',ingredients:[],directions:[],steps:[]},
 ];
+const BUILTIN_TAGS={'r-potatoes':['side'],'r-turkey':['main'],'r-mash':['side'],'r-cinnamon':['dessert'],'r-greenbean':['side'],'r-mac':['side'],'r-dinnerrolls':['side']};
 function mergeBuiltins(s){
   s.builtinSeen=s.builtinSeen||{};
   for(const b of BUILTINS){
     const have=s.recipes.find(r=>r.id===b.id);
-    const copy=JSON.parse(JSON.stringify(b)); delete copy.v;
+    const copy=JSON.parse(JSON.stringify(b)); delete copy.v; if(!copy.tags)copy.tags=BUILTIN_TAGS[b.id]||[];
     if(!have){ if(!s.builtinSeen[b.id]) s.recipes.push(copy); }
-    else if(!have.photo&&copy.photo) have.photo=copy.photo;
+    else { if(!have.photo&&copy.photo) have.photo=copy.photo; if(!have.tags) have.tags=copy.tags||BUILTIN_TAGS[b.id]||[]; }
     s.builtinSeen[b.id]=b.v;
   }
 }
@@ -641,6 +672,8 @@ function schedule(f){
   handIssues.sort((x,y)=>x.t-y.t);
   if(handIssues.length===1){const h=handIssues[0]; issues.push({lvl:'warn',msg:`<b>🙌 Need more hands at ${fmtTime(h.t)}</b>“${esc(h.a)}” and “${esc(h.b)}” overlap. Fine if two of you are cooking.`});}
   else if(handIssues.length>1) issues.push({lvl:'warn',msg:`<b>🙌 Two-cook moments (${handIssues.length})</b>Fine if two of you are cooking, otherwise someone's juggling:<details style="margin-top:4px"><summary>See them</summary>${handIssues.map(h=>`<div style="margin-top:4px">${fmtTime(h.t)} · ${esc(h.a)} + ${esc(h.b)}</div>`).join('')}</details>`});
+  for(const p of pickups(f)){ if(p.at>serve)issues.push({lvl:'bad',msg:`<b>🚗 The ${esc(p.r.name)} pickup is after dinner</b>Pickup is set for ${fmtShortDay(p.at)} ${fmtTime(p.at)}.`}); }
+  for(const D of dishCtx(f)){ if(D.r&&D.r.pickup&&!D.m.pickup)issues.push({lvl:'warn',msg:`<b>🚗 When are we picking up the ${esc(D.name)}?</b>Set the pickup day and time on the Plan tab.`}); }
   items.sort((x,y)=>x.start-y.start||x.end-y.end);
   return {serve,items,issues};
 }
@@ -664,8 +697,59 @@ function go(t){ S.ui.tab=t; save(); render(); window.scrollTo(0,0); }
 function rerender(){ save(); render(); }
 
 /* ---------- PLAN ---------- */
+/* ---------- store-bought (quantity) items ---------- */
+function qtyOf(f,rid){ const m=f.menu.find(x=>x.recipeId===rid); return m?Number(m.batch)||0:0; }
+function setQty(rid,val){
+  const f=F(); val=Math.max(0,Math.round((Number(val)||0)*2)/2); const ix=f.menu.findIndex(x=>x.recipeId===rid);
+  if(val<=0){ if(ix>=0)f.menu.splice(ix,1); }
+  else if(ix>=0) f.menu[ix].batch=val;
+  else f.menu.push({id:'m-'+uid(),recipeId:rid,batch:val,broughtBy:'',buffer:null,name:'',emoji:''});
+  rerender();
+}
+function bumpQty(rid,d){ const f=F(), r=R(rid), cur=qtyOf(f,rid); setQty(rid, cur===0&&d>0?(r.defaultQty||1):cur+d); }
+function unitLabel(r,q){ return plural(r.yieldUnit||'each',q)||(q===1?'':''); }
+function storeBoughtHTML(f){
+  const simp=S.recipes.filter(r=>r.simple).sort((a,b)=>tagIdx(tagOf(a))-tagIdx(tagOf(b))||a.name.localeCompare(b.name));
+  const groups={}; for(const r of simp)(groups[tagOf(r)]=groups[tagOf(r)]||[]).push(r);
+  const n=simp.filter(r=>qtyOf(f,r.id)>0).length;
+  return `<div class="sec-h"><h2>Store-bought & drinks</h2><span class="pill" style="font-size:14px">${n} on the list</span></div>
+  <div class="card"><div class="small muted" style="margin-bottom:4px">Tap ＋ to put it on the haul list.</div>
+  ${[...TAGS.map(t=>t[0]),'other'].filter(t=>groups[t]).map(t=>{const T=TAGS.find(x=>x[0]===t)||['other','🛒','Other'];
+    return `<div class="aisle" style="margin-top:12px">${T[1]} ${T[2]}</div>${groups[t].map(r=>{ const q=qtyOf(f,r.id), m=f.menu.find(x=>x.recipeId===r.id);
+      return `<div class="mi" style="padding:8px 0"><div class="row"><span style="font-size:22px">${esc(r.emoji||'🛒')}</span><div class="grow" style="${q?'font-weight:800':'color:var(--mute);font-weight:600'};cursor:pointer" onclick="go('recipe:${r.id}')">${esc(r.name)}</div>
+        <button class="x" onclick="bumpQty('${r.id}',-1)">−</button>
+        <input inputmode="decimal" style="width:52px;text-align:center;padding:5px 4px;font-weight:800" value="${q||''}" placeholder="0" onchange="setQty('${r.id}',parseQty(this.value)||0)">
+        <button class="x" style="background:var(--butter)" onclick="bumpQty('${r.id}',1)">＋</button><span class="small muted" style="width:58px">${esc(plural(r.yieldUnit||'',q||2)||'')}</span></div>
+        ${r.pickup&&q?`<div class="row wrap" style="margin-top:8px;padding-left:34px"><span class="small muted">🚗 Pick up</span><input type="datetime-local" style="flex:1;min-width:180px;padding:5px 8px" value="${esc(m.pickup||'')}" onchange="pickupSet('${m.id}',this.value)"></div>
+          <div style="padding-left:34px;margin-top:6px"><input style="padding:5px 8px" placeholder="Where / order # (optional)" value="${esc(m.pickupNote||'')}" onchange="pickupNote('${m.id}',this.value)"></div>`:''}</div>`; }).join('')}`; }).join('')}
+  <div class="row wrap" style="margin-top:12px"><button class="btn sm" onclick="writeIn('drink')">＋ Write in a drink</button><button class="btn sm ghost" onclick="writeIn('')">＋ Write in something else</button></div></div>`;
+}
+function pickupSet(mid,v){ const m=F().menu.find(x=>x.id===mid); if(m){m.pickup=v;rerender();} }
+function pickupNote(mid,v){ const m=F().menu.find(x=>x.id===mid); if(m){m.pickupNote=v;rerender();} }
+function writeIn(tag){
+  modal(`<div class="sh"><h2>${tag==='drink'?'🥤 Write in a drink':'🛒 Write in an item'}</h2><button class="btn sm ghost" onclick="closeModal()">Cancel</button></div>
+    <div class="fld"><label>What</label><input id="wi-n" placeholder="${tag==='drink'?'Sparkling cider':'Paper plates'}"></div>
+    <div class="f3"><div class="fld"><label>How many</label><input id="wi-q" inputmode="decimal" value="1"></div>
+      <div class="fld"><label>Of what</label><input id="wi-u" placeholder="${tag==='drink'?'bottle':'pack'}" value="${tag==='drink'?'bottle':''}"></div>
+      <div class="fld"><label>Where</label><select id="wi-s">${STORES.map(s=>`<option value="${s[0]}">${s[1]}</option>`).join('')}</select></div></div>
+    <div class="fld"><label>Course</label><select id="wi-t">${TAGS.map(t=>`<option value="${t[0]}" ${t[0]===tag?'selected':''}>${t[1]} ${t[2]}</option>`).join('')}<option value="" ${tag?'':'selected'}>🛒 Other</option></select></div>
+    <button class="btn" onclick="saveWriteIn()">Add it</button><div class="small muted" style="margin-top:8px">It's saved to the vault too, so it's there next feast.</div>`);
+  setTimeout(()=>$('#wi-n')&&$('#wi-n').focus(),50);
+}
+function saveWriteIn(){
+  const n=$('#wi-n').value.trim(); if(!n)return; const t=$('#wi-t').value, u=$('#wi-u').value.trim()||'each', q=parseQty($('#wi-q').value)||1;
+  const emo={drink:'🥤',appetizer:'🫒',side:'🥗',main:'🍖',dessert:'🍰'}[t]||'🛒';
+  const r={id:'r-'+uid(),simple:true,defaultQty:1,tags:t?[t]:[],name:n,category:'',emoji:emo,photo:'',source:'',rating:0,yieldQty:1,yieldUnit:u,ovenSolo:false,readyOffset:0,notes:'',
+    ingredients:[{id:uid(),qty:1,unit:u,name:n,prep:'',section:t==='drink'?'Drinks':'Other',store:$('#wi-s').value}],directions:[],steps:[]};
+  S.recipes.push(r); closeModal(); setQty(r.id,q);
+}
+function pickups(f){
+  return f.menu.filter(m=>m.pickup).map(m=>{ const r=m.recipeId?R(m.recipeId):null; return r?{at:parseLocal(m.pickup),m,r}:null; }).filter(Boolean).sort((a,b)=>a.at-b.at);
+}
+function pickupRow(p){ return `<div class="step arr"><div class="tm">${fmtTime(p.at)}</div><div class="bd"><div class="nm">🚗 Pick up the ${esc(p.r.name)}</div><div class="dn">${esc(qtyText(p.m.batch,p.r.yieldUnit))}${p.m.pickupNote?' · '+esc(p.m.pickupNote):''}</div></div></div>`; }
+
 function viewPlan(){
-  const f=F(), serve=parseLocal(f.serveAt), hc=headcount(f), D=dishCtx(f);
+  const f=F(), serve=parseLocal(f.serveAt), hc=headcount(f), D=dishCtx(f).filter(d=>!(d.r&&d.r.simple));
   const others=f.guests.filter(g=>!g.host);
   return `
   <div class="card hero-plan">
@@ -692,9 +776,10 @@ function viewPlan(){
 
   <div class="sec-h"><h2>On the menu</h2><span class="pill" style="font-size:14px">${D.length} dish${D.length===1?'':'es'}</span></div>
   <div class="card">
-    ${D.length?D.map(menuItemHTML).join(''):`<div class="empty"><div class="big">🍽️</div>The table is tragically empty.<br>Add something buttery.</div>`}
+    ${D.length?(()=>{ const g={}; for(const d of D){const t=d.r?tagOf(d.r):'other'; (g[t]=g[t]||[]).push(d);} return [...TAGS.map(t=>t[0]),'other'].filter(t=>g[t]).map(t=>{const T=TAGS.find(x=>x[0]===t)||['other','🎁','Other'];return `<div class="aisle" style="margin-top:10px">${T[1]} ${T[2]}</div>${g[t].map(menuItemHTML).join('')}`;}).join(''); })():`<div class="empty"><div class="big">🍽️</div>The table is tragically empty.<br>Add something buttery.</div>`}
     <div class="row wrap" style="margin-top:12px"><button class="btn sm" onclick="openPicker()">＋ From our recipes</button><button class="btn sm ghost" onclick="addBrought()">🎁 A guest is bringing…</button></div>
   </div>
+  ${storeBoughtHTML(f)}
   ${damageReport(f)}
   <div class="ver">Build ${FEAST_BUILD} · <a href="#" onclick="openBackup();return false">Backup</a></div>`;
 }
@@ -729,7 +814,7 @@ function openPicker(){
   const f=F(); const on=new Set(f.menu.map(m=>m.recipeId));
   window._pick=new Set();
   modal(`<div class="sh"><h2>📖 Add from recipes</h2><button class="btn sm ghost" onclick="closeModal()">Cancel</button><button class="btn sm" onclick="doPick()">Add</button></div>
-    ${S.recipes.map(r=>`<div class="pick ${on.has(r.id)?'on':''}" onclick="${on.has(r.id)?'':`togglePick(this,'${r.id}')`}"><span style="font-size:26px">${esc(r.emoji||'🍽️')}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${esc(r.category||'')} · makes ${yieldText(r,1)}</div></div><span>${on.has(r.id)?'<span class="pill">on the menu</span>':'<span class="ck"></span>'}</span></div>`).join('')}
+    ${S.recipes.filter(r=>!r.simple).sort((a,b)=>tagIdx(tagOf(a))-tagIdx(tagOf(b))).map(r=>`<div class="pick ${on.has(r.id)?'on':''}" onclick="${on.has(r.id)?'':`togglePick(this,'${r.id}')`}"><span style="font-size:26px">${esc(r.emoji||'🍽️')}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${esc(r.category||'')} · makes ${yieldText(r,1)}</div></div><span>${on.has(r.id)?'<span class="pill">on the menu</span>':'<span class="ck"></span>'}</span></div>`).join('')}
     <button class="btn ghost" style="margin-top:8px" onclick="closeModal();editRecipe()">✏️ Build a new recipe instead</button>`);
 }
 function togglePick(el,id){ const p=window._pick; if(p.has(id)){p.delete(id);el.classList.remove('on');el.querySelector('.ck').classList.remove('on');el.querySelector('.ck').textContent='';} else {p.add(id);el.classList.add('on');el.querySelector('.ck').classList.add('on');el.querySelector('.ck').textContent='✓';} }
@@ -818,17 +903,18 @@ function ganttHTML(items,f,dayStart,isServe){
 const LEGEND=`<div class="legend"><span><i style="background:var(--butter)"></i>Prep</span><span><i style="background:var(--cran)"></i>Oven</span><span><i style="background:#f6a7b4"></i>Preheat</span><span><i style="background:var(--plum)"></i>Stove</span><span><i style="background:var(--pickle)"></i>Rest</span><span><i style="background:#2f6f8f"></i>Instant Pot</span><span><i style="background:#8a5a2b"></i>Crock pot</span><span><i style="background:#c9a3c3"></i>Guest dish heat-up</span></div>`;
 function viewTimeline(){
   const f=F();
-  if(!f.menu.length)return `<div class="empty"><div class="big">🗓️</div>Nothing to schedule yet.<br><br><button class="btn" onclick="go('plan')">Plan the menu</button></div>`;
+  if(!f.menu.length&&false)return `<div class="empty"><div class="big">🗓️</div>Nothing to schedule yet.<br><br><button class="btn" onclick="go('plan')">Plan the menu</button></div>`;
   const {serve,items,issues}=schedule(f);
   const arr=arrivals(f);
   const groups={}; for(const it of items)(groups[dayKey(it.start)]=groups[dayKey(it.start)]||[]).push(it);
   if(!groups[dayKey(serve)])groups[dayKey(serve)]=[];
+  const pk=pickups(f); for(const p of pk)if(!groups[dayKey(p.at)])groups[dayKey(p.at)]=[];
   const keys=Object.keys(groups).sort();
   const dayOf=items.filter(i=>!i.ahead&&dayKey(i.start)===dayKey(serve));
   return `${issuesHTML(issues,f)}
     ${dayOf.length?`<div class="card flat small" style="background:var(--butterlt)">⏰ Feast-day alarm: <b>${fmtTime(Math.min(...dayOf.map(i=>i.start)))}</b> · oven busy ${(()=>{const o=dayOf.filter(i=>i.step.kind==='oven'||i.step.kind==='preheat'); return o.length?`${fmtTime(Math.min(...o.map(i=>i.start)))}–${fmtTime(Math.max(...o.map(i=>i.end)))}`:'—';})()}</div>`:''}
     ${keys.map(k=>{ const d0=parseLocal(k+'T00:00'), isServe=k===dayKey(serve);
-      const list=[...groups[k].map(it=>({t:it.start,h:stepRow(it)})),...(isServe?arr.map(a=>({t:a.at,h:arrivalRow(a)})):[])].sort((a,b)=>a.t-b.t);
+      const list=[...groups[k].map(it=>({t:it.start,h:stepRow(it)})),...(isServe?arr.map(a=>({t:a.at,h:arrivalRow(a)})):[]),...pk.filter(p=>dayKey(p.at)===k).map(p=>({t:p.at,h:pickupRow(p)}))].sort((a,b)=>a.t-b.t);
       return `<div class="dayhdr"><h2>${fmtDay(d0)}</h2>${isServe?'<span class="pill">🍽️ Feast day</span>':'<span class="pill">Prep day</span>'}</div>
         ${ganttHTML(items,f,d0,isServe)}${isServe?LEGEND:''}
         <div class="card">${list.map(x=>x.h).join('')}${isServe?`<div class="servebar"><span>🍽️ Dig in</span><span>${fmtTime(serve)}</span></div>`:''}</div>`; }).join('')}
@@ -839,21 +925,26 @@ function toggleDone(k){ const f=F(); f.done[k]=!f.done[k]; rerender(); }
 /* ---------- RECIPES ---------- */
 const dishPhoto=d=>d.photo?`background-image:url('${d.photo}')`:'';
 function viewRecipes(){
-  const on=new Set(F().menu.map(m=>m.recipeId));
+  const f=F(), on=new Set(f.menu.map(m=>m.recipeId)), ft=S.ui.vaultTag||'';
+  const cooked=S.recipes.filter(r=>!r.simple&&(!ft||(r.tags||[]).includes(ft))).sort((a,b)=>tagIdx(tagOf(a))-tagIdx(tagOf(b))||a.name.localeCompare(b.name));
+  const bought=S.recipes.filter(r=>r.simple&&(!ft||(r.tags||[]).includes(ft))).sort((a,b)=>tagIdx(tagOf(a))-tagIdx(tagOf(b))||a.name.localeCompare(b.name));
   return `<div class="sec-h" style="margin-top:4px"><h2>Recipe vault</h2></div>
+  <div class="row wrap" style="gap:6px;margin-bottom:14px">${[['','🍽️','All'],...TAGS].map(t=>`<button class="btn xs ${ft===t[0]?'gravy':'ghost'}" onclick="S.ui.vaultTag='${t[0]}';rerender()">${t[1]} ${t[2]}</button>`).join('')}</div>
   <div class="card newcard" onclick="editRecipe()"><div class="big">👨‍🍳</div><div class="disp" style="font-size:22px;color:var(--gravy)">Build a new recipe</div><div class="small muted">Ingredients, timing, directions — step by step</div></div>
-  ${S.recipes.map(r=>{ const tot=r.steps.filter(s=>s.timing!=='parallel').reduce((a,s)=>a+(Number(s.max)||0),0);
+  ${cooked.map(r=>{ const tot=r.steps.filter(s=>s.timing!=='parallel').reduce((a,s)=>a+(Number(s.max)||0),0), shell=!r.ingredients.length&&!r.steps.length;
     return `<div class="card dish" onclick="go('recipe:${r.id}')"><div class="ph" style="${dishPhoto(r)}">${r.photo?'':esc(r.emoji||'🍽️')}</div>
-      <div class="grow"><h3>${esc(r.name)}</h3><div class="small muted">${esc(r.category||'')} · makes ${yieldText(r,1)} · ${fmtDur(tot)} start to finish</div>
-      <div style="margin-top:4px;display:flex;gap:5px;flex-wrap:wrap">${on.has(r.id)?`<span class="chip off">✓ On ${esc(F().name)}</span>`:''}${r.ovenSolo?'<span class="chip lock">🔒 Oven hog</span>':''}${r.rating?`<span class="chip">${'★'.repeat(r.rating)}</span>`:''}</div></div><span class="muted" style="font-size:22px">›</span></div>`;}).join('')}`;
+      <div class="grow"><h3>${esc(r.name)}</h3><div class="small muted">${shell?'✏️ Recipe shell — needs filling in':`makes ${yieldText(r,1)} · ${fmtDur(tot)} start to finish`}</div>
+      <div style="margin-top:4px;display:flex;gap:5px;flex-wrap:wrap">${tagChips(r)}${on.has(r.id)?`<span class="chip off">✓ On ${esc(f.name)}</span>`:''}${r.ovenSolo?'<span class="chip lock">🔒 Oven hog</span>':''}${r.rating?`<span class="chip">${'★'.repeat(r.rating)}</span>`:''}</div></div><span class="muted" style="font-size:22px">›</span></div>`;}).join('')||'<div class="empty">Nothing tagged that yet.</div>'}
+  ${bought.length?`<div class="sec-h"><h2>Store-bought & drinks</h2></div><div class="card" style="padding:4px 14px">${bought.map(r=>`<div class="ing" style="cursor:pointer;align-items:center" onclick="go('recipe:${r.id}')"><span style="font-size:22px">${esc(r.emoji||'🛒')}</span><div class="grow"><b>${esc(r.name)}</b><div class="tiny muted">by the ${esc(r.yieldUnit)}${r.pickup?' · 🚗 pickup':''}</div></div>${on.has(r.id)?`<span class="chip off">✓ ${qtyOf(f,r.id)}</span>`:''}<span class="muted">›</span></div>`).join('')}</div>`:''}`;
 }
 function viewRecipe(tab){
   const id=tab.slice(7), r=R(id); if(!r){S.ui.tab='recipes';return viewRecipes();}
   const f=F(), mi=f.menu.findIndex(m=>m.recipeId===id), m=mi>=0?f.menu[mi]:null, batch=m?m.batch||1:1;
   const D={batch};
   return `<div class="row" style="margin-bottom:12px"><button class="btn sm ghost" onclick="go('recipes')">‹ Vault</button><span class="grow"></span><button class="btn sm gravy" onclick="editRecipe('${r.id}')">✏️ Edit</button></div>
-  <div class="hero" style="${dishPhoto(r)}"><div class="ov"><h2>${esc(r.emoji||'')} ${esc(r.name)}</h2><div class="small">${esc(r.category||'')}${r.rating?` · <span style="color:var(--butter)">${'★'.repeat(r.rating)}</span>`:''}</div></div></div>
-  <div class="card">${m?`<label>Batch for ${esc(f.name)}</label><div class="seg">${BATCHES.map(b=>`<button class="${batch===b?'on':''}" onclick="F().menu[${mi}].batch=${b};rerender()">${fracStr(b)}×</button>`).join('')}</div>
+  <div class="hero" style="${dishPhoto(r)}"><div class="ov"><h2>${esc(r.emoji||'')} ${esc(r.name)}</h2><div class="small">${(r.tags||[]).map(t=>{const x=TAGS.find(z=>z[0]===t);return x?x[1]+' '+x[2]:'';}).join(' · ')||esc(r.category||'')}${r.rating?` · <span style="color:var(--butter)">${'★'.repeat(r.rating)}</span>`:''}</div></div></div>
+  ${r.simple?`<div class="card"><label>How many for ${esc(f.name)}?</label><div class="row"><button class="x" onclick="bumpQty('${r.id}',-1)">−</button><b class="disp" style="font-size:26px;min-width:40px;text-align:center">${qtyOf(f,r.id)}</b><button class="x" style="background:var(--butter)" onclick="bumpQty('${r.id}',1)">＋</button><span class="muted">${esc(plural(r.yieldUnit,qtyOf(f,r.id)||2))}</span></div>${r.pickup&&m?`<div class="row wrap" style="margin-top:10px"><span class="small muted">🚗 Pick up</span><input type="datetime-local" style="flex:1;min-width:180px" value="${esc(m.pickup||'')}" onchange="pickupSet('${m.id}',this.value)"></div>`:''}</div>`:''}
+  <div class="card" style="${r.simple?'display:none':''}">${m?`<label>Batch for ${esc(f.name)}</label><div class="seg">${BATCHES.map(b=>`<button class="${batch===b?'on':''}" onclick="F().menu[${mi}].batch=${b};rerender()">${fracStr(b)}×</button>`).join('')}</div>
     <div class="small muted" style="margin-top:8px">Makes <b>${yieldText(r,batch)}</b>. Prep times scale; bake times don't.</div>`
     :`<div class="row"><div class="grow small muted">Not on ${esc(f.name)} yet.</div><button class="btn sm" onclick="F().menu.push({id:'m-'+uid(),recipeId:'${r.id}',batch:1,broughtBy:'',buffer:null,name:'',emoji:''});rerender()">＋ Add to the feast</button></div>`}</div>
   <div class="card meta">${r.source?`<span class="k">Source</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><a href="${esc(r.source)}" target="_blank" rel="noopener">${esc(r.source.replace(/^https?:\/\/(www\.)?/,''))}</a></span>`:''}
@@ -952,7 +1043,7 @@ function viewCook(){
   const f=F(), {serve,items}=schedule(f), now=nowMs(), preview=S.ui.previewAt;
   const active=items.filter(i=>i.start<=now&&now<i.end&&!f.done[i.key]);
   const overdue=items.filter(i=>i.end<=now&&!f.done[i.key]);
-  const ev=[...items.filter(i=>i.start>now&&!f.done[i.key]).map(i=>({t:i.start,i})),...arrivals(f).filter(a=>a.at>now).map(a=>({t:a.at,a}))].sort((a,b)=>a.t-b.t).slice(0,5);
+  const ev=[...items.filter(i=>i.start>now&&!f.done[i.key]).map(i=>({t:i.start,i})),...arrivals(f).filter(a=>a.at>now).map(a=>({t:a.at,a})),...pickups(f).filter(p=>p.at>now).map(p=>({t:p.at,p}))].sort((a,b)=>a.t-b.t).slice(0,5);
   let body='';
   if(now>=serve)body+=`<div class="card now"><div class="lbl">It's happening</div><div class="big">🍽️ Dig in. Nobody's counting.</div></div>`;
   body+=active.map(i=>`<div class="card now"><div class="lbl">Right now · ${esc(i.D.emoji)} ${esc(i.D.name)}</div><div class="big">${esc(i.step.name)}</div>
@@ -960,7 +1051,7 @@ function viewCook(){
     ${i.checkAt&&now<i.checkAt?`<div class="small" style="margin-top:4px">⏰ Peek at ${fmtTime(i.checkAt)}</div>`:''}
     <button class="btn sm butter" style="margin-top:10px" onclick="toggleDone('${jsq(i.key)}')">✓ Done</button></div>`).join('');
   if(overdue.length)body+=`<div class="banner warn"><b>Still not checked off</b>${overdue.map(i=>`<div class="row" style="margin-top:6px"><span class="grow">${esc(i.step.name)} <span class="muted">· ${esc(i.D.name)}, due ${fmtTime(i.end)}</span></span><button class="btn xs" onclick="toggleDone('${jsq(i.key)}')">Done</button></div>`).join('')}</div>`;
-  if(ev.length)body+=`<div class="dayhdr"><h2>Up next</h2></div><div class="card">${ev.map(e=>e.a?arrivalRow(e.a):`<div class="step"><div class="tm">${fmtTime(e.i.start)}<span class="e">${dayKey(e.i.start)===dayKey(now)?'in '+fmtCountdown(e.i.start-now):fmtShortDay(e.i.start)}</span></div><div class="bd"><div class="nm">${esc(e.i.step.name)}</div><div class="dn">${esc(e.i.D.emoji)} ${esc(e.i.D.name)}</div><div class="chips">${stepChips(e.i)}</div></div></div>`).join('')}</div>`;
+  if(ev.length)body+=`<div class="dayhdr"><h2>Up next</h2></div><div class="card">${ev.map(e=>e.p?pickupRow(e.p):e.a?arrivalRow(e.a):`<div class="step"><div class="tm">${fmtTime(e.i.start)}<span class="e">${dayKey(e.i.start)===dayKey(now)?'in '+fmtCountdown(e.i.start-now):fmtShortDay(e.i.start)}</span></div><div class="bd"><div class="nm">${esc(e.i.step.name)}</div><div class="dn">${esc(e.i.D.emoji)} ${esc(e.i.D.name)}</div><div class="chips">${stepChips(e.i)}</div></div></div>`).join('')}</div>`;
   if(!body)body=`<div class="empty"><div class="big">😴</div>All caught up. Go lie down.</div>`;
   return `<div class="card"><div class="row"><div class="grow"><div class="small muted">${preview?'Previewing':'Right now'}</div><div style="font-weight:800">${fmtShortDay(now)} · ${fmtTime(now)}</div></div>
     <div class="small muted" style="text-align:right">Food in<br><b class="disp" style="color:var(--cran);font-size:20px">${fmtCountdown(serve-now)}</b></div></div>
@@ -995,8 +1086,9 @@ function importData(file){ if(!file)return; const rd=new FileReader(); rd.onload
 /* ---------- recipe builder ---------- */
 let ED=null;
 const ED_SECS=[['basics','1','Basics'],['ing','2','Ingredients'],['time','3','Timing'],['dir','4','Directions']];
-function blankRecipe(){ return {id:'r-'+uid(),name:'',category:'Side Dish',emoji:'🍽️',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'pan',ovenSolo:false,readyOffset:0,notes:'',ingredients:[],directions:[],steps:[]}; }
+function blankRecipe(){ return {id:'r-'+uid(),tags:[],name:'',category:'',emoji:'🍽️',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'pan',ovenSolo:false,readyOffset:0,notes:'',ingredients:[],directions:[],steps:[]}; }
 function editRecipe(id){ const r=id?R(id):blankRecipe(); ED=JSON.parse(JSON.stringify(r)); ED._new=!id; ED._sec='basics'; renderEditor(); }
+function edTag(t){ ED.tags=ED.tags||[]; const i=ED.tags.indexOf(t); if(i>=0)ED.tags.splice(i,1); else ED.tags.push(t); renderEditor(); }
 function edSec(s){ ED._sec=s; renderEditor(); const sh=$('.sheet'); if(sh)sh.scrollTop=0; }
 function renderEditor(){
   const d=ED, sec=d._sec, si=ED_SECS.findIndex(x=>x[0]===sec);
@@ -1010,7 +1102,10 @@ function renderEditor(){
       <div class="fld"><label>Ready before serving (min)</label><input inputmode="numeric" value="${esc(d.readyOffset||0)}" oninput="ED.readyOffset=Number(this.value)||0"></div>
       <div class="fld"><label>Rating</label><select onchange="ED.rating=Number(this.value)">${[0,1,2,3,4,5].map(n=>`<option value="${n}" ${d.rating==n?'selected':''}>${n?'★'.repeat(n):'—'}</option>`).join('')}</select></div></div>
     <div class="fld"><label>Source link</label><input value="${esc(d.source)}" oninput="ED.source=this.value"></div>
+    <div class="fld"><label>Course tags</label><div class="row wrap" style="gap:6px">${TAGS.map(t=>`<button class="btn xs ${(d.tags||[]).includes(t[0])?'gravy':'ghost'}" onclick="edTag('${t[0]}')">${t[1]} ${t[2]}</button>`).join('')}</div></div>
     <label class="tg fld"><input type="checkbox" ${d.ovenSolo?'checked':''} onchange="ED.ovenSolo=this.checked"> 🔒 Oven hog — nothing else goes in while it bakes</label>
+    <label class="tg fld"><input type="checkbox" ${d.simple?'checked':''} onchange="ED.simple=this.checked;renderEditor()"> 🛒 Store-bought — just pick a quantity (shows under Store-bought & drinks)</label>
+    ${d.simple?`<label class="tg fld"><input type="checkbox" ${d.pickup?'checked':''} onchange="ED.pickup=this.checked"> 🚗 Pre-ordered — needs a pickup day & time</label>`:''}
     <div class="fld"><label>Photo</label><div class="row"><div class="dish"><div class="ph" style="${dishPhoto(d)}">${d.photo?'':esc(d.emoji||'🍽️')}</div></div>
       <label class="btn sm ghost" style="margin:0">Choose photo<input type="file" accept="image/*" style="display:none" onchange="pickPhoto(this.files[0])"></label>
       ${d.photo?`<button class="btn sm ghost" onclick="ED.photo='';renderEditor()">Remove</button>`:''}</div></div>
