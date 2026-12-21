@@ -31,6 +31,10 @@ h1,h2,.disp{font-family:var(--disp);font-weight:400;margin:0;letter-spacing:.2px
 h3{margin:0;font-weight:800}
 button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:12px;padding:9px 10px;width:100%}
+/* iOS gives date/time inputs a fixed native width that ignores width:100% — tame it */
+input[type=date],input[type=time],input[type=datetime-local]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:44px;text-align:left}
+input::-webkit-date-and-time-value{text-align:left;margin:0}
+.row input[type=time],.row input[type=datetime-local]{display:inline-block}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--butter)}
 textarea{min-height:120px;resize:vertical}
 label{font-size:13px;color:var(--mute);display:block;margin:0 0 4px;font-weight:600}
@@ -93,6 +97,7 @@ main{padding:16px 14px calc(env(safe-area-inset-bottom) + 40px);max-width:980px;
 /* plan */
 .hero-plan{background:linear-gradient(135deg,var(--cran),var(--plum));color:#fff}
 .hero-plan .big{font-family:var(--disp);font-size:30px;line-height:1.1}
+.hero-plan .fld:last-child{margin-bottom:0}
 .hero-plan input,.hero-plan select{background:rgba(255,255,255,.95)}
 .hero-plan label{color:#ffe2e8}
 .f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -224,7 +229,7 @@ ol.dir li{margin:0 0 10px}
 <div id="app"></div>
 <div id="modal-root"></div>
 <script>
-const FEAST_BUILD='2026-12-20-V7-ONE-OVEN';
+const FEAST_BUILD='2026-12-20-V7-TIDY';
 const LS_KEY='feast_tracker_v2', LS_V1='feast_tracker_v1';
 
 /* ---------- helpers ---------- */
@@ -968,7 +973,6 @@ function viewPlan(){
       <button class="btn xs butter" onclick="addFeast()">＋ New</button><button class="btn xs ghost" onclick="dupFeast()">⧉ Copy</button>${S.feasts.length>1?`<button class="btn xs ghost" onclick="delFeast()">🗑</button>`:''}</div>
     <div class="fld"><label>What are we calling this feast?</label><input value="${esc(f.name)}" onchange="F().name=this.value.trim()||'Feast';rerender()"></div>
     <div class="fld"><label>Food hits the table</label><input type="datetime-local" value="${esc(f.serveAt)}" onchange="if(this.value){F().serveAt=this.value;rerender()}"></div>
-    <div class="big">${fmtDay(serve)}<br>${fmtTime(serve)}</div>
   </div>`}
 
   ${secHdr('guests',"Who's coming",`${hc} mouth${hc===1?'':'s'}`)}
