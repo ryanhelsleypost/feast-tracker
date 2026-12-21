@@ -144,6 +144,8 @@ main{padding:16px 14px calc(env(safe-area-inset-bottom) + 40px);max-width:980px;
 .g-bar.preheat{background:#f6a7b4;color:#7d0f22}
 .g-bar.rest{background:var(--pickle);color:#fff}
 .g-bar.stove{background:var(--plum);color:#fff}
+.g-bar.pressure{background:#2f6f8f;color:#fff}
+.g-bar.slow{background:#8a5a2b;color:#fff}
 .g-bar.other{background:#b9a58f;color:#fff}
 .g-bar.buffer{background:repeating-linear-gradient(45deg,#c9a3c3,#c9a3c3 6px,#b98fb2 6px,#b98fb2 12px);color:#fff}
 .g-bar.done{opacity:.35}
@@ -220,7 +222,7 @@ ol.dir li{margin:0 0 10px}
 <div id="app"></div>
 <div id="modal-root"></div>
 <script>
-const FEAST_BUILD='2026-12-20-V2-DRUMSTICK';
+const FEAST_BUILD='2026-12-20-V3-RECIPES';
 const LS_KEY='feast_tracker_v2', LS_V1='feast_tracker_v1';
 
 /* ---------- helpers ---------- */
@@ -245,7 +247,7 @@ const LANE_EMO=['🥔','🦃','🥧','🍞','🥗','🍠','🧀','🍖'];
 
 /* ---------- quantities & units ---------- */
 const UNIT={ tsp:['vol',1], tbsp:['vol',3], cup:['vol',48], pint:['vol',96], quart:['vol',192], gal:['vol',768], 'fl oz':['vol',6],
-  oz:['wt',1], lb:['wt',16], g:['wt',1/28.3495], kg:['wt',35.274] };
+  stick:['vol',24], oz:['wt',1], lb:['wt',16], g:['wt',1/28.3495], kg:['wt',35.274] };
 const UNIT_LIST=['','each','tsp','tbsp','cup','fl oz','pint','quart','gal','oz','lb','g','kg','stick','block','bunch','clove','can','package','pinch'];
 const SECTIONS=['Produce','Meat & Seafood','Dairy & Eggs','Bakery','Pantry','Spices','Frozen','Drinks','Other'];
 const STORES=[['stater','Stater Bros','🛒','#e2425b'],['costco','Costco','📦','#2f6f8f'],['other','Other','🏪','#7a2e66']];
@@ -256,7 +258,7 @@ function fracStr(n){
   let w=Math.floor(n), f=n-w;
   const cands=[[0,''],[1/8,'⅛'],[1/4,'¼'],[1/3,'⅓'],[3/8,'⅜'],[1/2,'½'],[5/8,'⅝'],[2/3,'⅔'],[3/4,'¾'],[7/8,'⅞'],[1,'']];
   let best=cands[0],bd=9; for(const c of cands){const d=Math.abs(f-c[0]); if(d<bd){bd=d;best=c;}}
-  if(bd>0.04 && n<10){ return (neg?'-':'')+(Math.round(n*100)/100); }
+  if(bd>0.04 && n<10){ return (neg?'-':'')+(Math.round(n*10)/10); }
   if(best[0]===1){w+=1;best=cands[0];}
   const s=(w?String(w):'')+(best[1]?(w?' ':'')+best[1]:'');
   return (neg?'-':'')+(s||'0');
@@ -279,20 +281,22 @@ function qtyText(q,unit){ if(q==null)return ''; return `${fracStr(q)} ${plural(u
 function bestUnit(fam,base){ if(fam==='wt'){ return base>=16?[base/16,'lb']:[base,'oz']; } if(base>=12)return [base/48,'cup']; if(base>=3)return [base/3,'tbsp']; return [base,'tsp']; }
 
 /* ---------- seed & state ---------- */
-function seedRecipe(){
-  return {
-    id:'r-potatoes',name:'Potatoes Au Ryan',category:'Side Dish',emoji:'🥔',photo:'',
+/* ---------- built-in recipe vault (merged into every device; never overwrites edits) ---------- */
+let _iid=0; const I=(qty,unit,name,prep,section,o={})=>Object.assign({id:'bi'+(++_iid),qty,unit,name,prep:prep||'',section,store:'stater'},o);
+const ST=(id,name,kind,min,max,o={})=>Object.assign({id,name,kind,min,max,handsOn:kind==='prep',scales:kind==='prep',timing:'seq'},o);
+const BUILTINS=[
+  { id:'r-potatoes',v:2,name:'Potatoes Au Ryan',category:'Side Dish',emoji:'🥔',photo:'img/potatoes-au-ryan.jpg',
     source:'https://www.onceuponachef.com',rating:5,yieldQty:2,yieldUnit:'pan',ovenSolo:true,readyOffset:0,
     notes:'Ryan\'s version: way cheesier than the original card, and it bakes 2 hrs covered no matter what the card says. 1× = 2 pans (last year\'s 10 lb batch made 6 — too much).',
     ingredients:[
-      {id:uid(),qty:null,unit:'',name:'Butter',prep:'to grease the pans',section:'Dairy & Eggs',store:'stater'},
-      {id:uid(),qty:3.5,unit:'lb',name:'Russet potatoes',prep:'peeled, sliced very thin',section:'Produce',store:'stater'},
-      {id:uid(),qty:2,unit:'tsp',name:'Salt',prep:'',section:'Spices',pantry:true,store:'stater'},
-      {id:uid(),qty:1/3,unit:'tsp',name:'Black pepper',prep:'freshly ground',section:'Spices',pantry:true,store:'stater'},
-      {id:uid(),qty:2+2/3,unit:'lb',name:'Sharp cheddar',prep:'shredded',section:'Dairy & Eggs',packSize:2,packUnit:'lb',packName:'block',store:'costco'},
-      {id:uid(),qty:1+1/3,unit:'lb',name:'Gruyère',prep:'shredded',section:'Dairy & Eggs',packSize:2,packUnit:'lb',packName:'block',store:'costco'},
-      {id:uid(),qty:3,unit:'cup',name:'Heavy cream',prep:'',section:'Dairy & Eggs',packSize:1,packUnit:'pint',packName:'carton',store:'stater'},
-      {id:uid(),qty:1,unit:'bunch',name:'Fresh thyme',prep:'for serving',section:'Produce',optional:true,store:'stater'},
+      I(null,'','Butter','to grease the pans','Dairy & Eggs'),
+      I(3.5,'lb','Russet potatoes','peeled, sliced very thin','Produce'),
+      I(2,'tsp','Salt','','Spices',{pantry:true}),
+      I(1/3,'tsp','Black pepper','freshly ground','Spices',{pantry:true}),
+      I(2+2/3,'lb','Sharp cheddar','shredded','Dairy & Eggs',{packSize:2,packUnit:'lb',packName:'block',store:'costco'}),
+      I(1+1/3,'lb','Gruyère','shredded','Dairy & Eggs',{packSize:2,packUnit:'lb',packName:'block',store:'costco'}),
+      I(3,'cup','Heavy cream','','Dairy & Eggs',{packSize:1,packUnit:'pint',packName:'carton'}),
+      I(1,'bunch','Fresh thyme','for serving','Produce',{optional:true}),
     ],
     directions:[
       'Heat the oven to 350°F with a rack in the middle. Butter both baking dishes.',
@@ -304,23 +308,215 @@ function seedRecipe(){
       'Let the dishes rest on the counter about 10 minutes. Scatter fresh thyme over the top if using, and serve.',
     ],
     steps:[
-      {id:'s-shred',name:'Shred the cheddar and Gruyère',kind:'prep',min:35,max:35,handsOn:true,scales:true,timing:'ahead',aheadDay:-1,aheadTime:'19:00',aheadMaxDays:3,note:'Bag it and refrigerate.'},
-      {id:'s-slice',name:'Peel and slice potatoes',kind:'prep',min:25,max:25,handsOn:true,scales:true,timing:'seq'},
-      {id:'s-sp',name:'Toss with salt and pepper',kind:'prep',min:10,max:10,handsOn:true,scales:true,timing:'seq'},
-      {id:'s-layer',name:'Layer into pans',kind:'prep',min:20,max:45,handsOn:true,scales:true,timing:'seq'},
-      {id:'s-pre',name:'Preheat oven to 350°F',kind:'preheat',min:15,max:15,handsOn:false,scales:false,timing:'parallel',temp:350},
-      {id:'s-bake1',name:'Bake, covered',kind:'oven',min:120,max:120,handsOn:false,scales:false,timing:'seq',temp:350},
-      {id:'s-bake2',name:'Uncover and bake until golden',kind:'oven',min:15,max:30,handsOn:false,scales:false,timing:'seq',temp:350},
-      {id:'s-rest',name:'Rest on the counter, add thyme',kind:'rest',min:10,max:10,handsOn:false,scales:false,timing:'seq'},
+      ST('s-shred','Shred the cheddar and Gruyère','prep',35,35,{timing:'ahead',aheadDay:-1,aheadTime:'19:00',aheadMaxDays:3,note:'Bag it and refrigerate.'}),
+      ST('s-slice','Peel and slice potatoes','prep',25,25),
+      ST('s-sp','Toss with salt and pepper','prep',10,10),
+      ST('s-layer','Layer into pans','prep',20,45),
+      ST('s-pre','Preheat oven to 350°F','preheat',15,15,{timing:'parallel',temp:350}),
+      ST('s-bake1','Bake, covered','oven',120,120,{temp:350}),
+      ST('s-bake2','Uncover and bake until golden','oven',15,30,{temp:350}),
+      ST('s-rest','Rest on the counter, add thyme','rest',10,10),
+    ]},
+  { id:'r-turkey',v:1,name:'Instant Pot Turkey Breast',category:'Main',emoji:'🦃',photo:'',
+    source:'https://www.friedalovesbread.com',rating:0,yieldQty:1,yieldUnit:'roast',ovenSolo:false,readyOffset:0,
+    notes:'Cooks from FROZEN — no thawing. Frozen = 1 min per ounce at high pressure (a 2.75 lb roast ≈ 44 min); thawed = 10 min per pound. Batch 2× assumes a bigger roast, not two in the pot. Pull it at 160°F; it climbs ~5° while resting. ⚠️ Pressure-up time is my estimate.',
+    ingredients:[
+      I(2.75,'lb','Frozen boneless turkey breast roast','with gravy packet (e.g. Jennie-O Oven Ready)','Meat & Seafood'),
+      I(2,'cup','Water','','Other',{skip:true}),
     ],
-  };
+    directions:[
+      'Unwrap the frozen roast and set the gravy packet aside. If the wrap is stuck, run it under hot tap water. Leave the twine on.',
+      'Pour 2 cups of water into the Instant Pot and set the trivet inside. Set the frozen roast on the trivet.',
+      'Cook at high pressure: 1 minute per ounce if frozen (about 44 min for 2.75 lb), or 10 minutes per pound if thawed.',
+      'Let the pressure come down on its own, about 15–20 minutes.',
+      'Check the thickest part: it should read at least 160°F. If not, seal it back up for 2–3 more minutes and release naturally again.',
+      'Lift the roast out (trivet handles or two spatulas) and rest it under foil. It will climb about 5° more.',
+      'Pour off all but about ¾ cup of the broth, stir in the gravy packet, and sauté 3–5 minutes until thick.',
+      'Slice against the grain and serve with the gravy.',
+    ],
+    steps:[
+      ST('t-prep','Unwrap roast, trivet + 2 cups water in the pot','prep',5,5,{scales:false}),
+      ST('t-up','Instant Pot comes up to pressure','pressure',10,15,{handsOn:false}),
+      ST('t-cook','Pressure cook (1 min per oz frozen)','pressure',44,44,{handsOn:false,scales:true}),
+      ST('t-npr','Natural pressure release','pressure',15,20,{handsOn:false}),
+      ST('t-rest','Check 160°F, rest under foil','rest',10,15),
+      ST('t-gravy','Make gravy in the pot (sauté)','pressure',3,5,{timing:'parallel',handsOn:true}),
+      ST('t-slice','Slice against the grain','prep',5,10),
+    ]},
+  { id:'r-mash',v:1,name:'Ryan\'s Heart Attack Mashed Potatoes',category:'Side Dish',emoji:'🧈',photo:'img/heart-attack-mash.jpg',
+    source:'',rating:0,yieldQty:10,yieldUnit:'serving',ovenSolo:false,readyOffset:0,
+    notes:'“With great power comes great responsibility” — add the half and half slowly. The card has no amounts, so these are my guesses for ~10 people: check them. The crock-pot hold (with a whole stick of butter on top) is optional; it frees the stove and lets you mash early.',
+    ingredients:[
+      I(5,'lb','Russet potatoes','peeled and quartered','Produce'),
+      I(1,'pint','Half and half','add slowly','Dairy & Eggs'),
+      I(3,'stick','Butter','for mashing (2–3 sticks)','Dairy & Eggs'),
+      I(1,'stick','Butter','whole stick on top in the crock pot','Dairy & Eggs'),
+      I(8,'oz','Cream cheese','','Dairy & Eggs'),
+      I(null,'','Salt','to taste','Spices',{pantry:true}),
+      I(null,'','Black pepper','to taste','Spices',{pantry:true}),
+    ],
+    directions:[
+      'Peel the potatoes and cut them into quarters.',
+      'Drop them into boiling water and cook 10–15 minutes, until soft.',
+      'Drain and put the potatoes back in the pot. Add salt, pepper and the butter, and mash until smooth.',
+      'Pour in the half and half a little at a time until creamy. Go slow; you can\'t take it back out.',
+      'Mix in the cream cheese, then adjust with more butter, salt and pepper.',
+      'Optional: move to a slow cooker on low, set a whole stick of butter in the middle, and let it ride for a few hours.',
+    ],
+    steps:[
+      ST('m-peel','Peel and quarter potatoes','prep',25,25),
+      ST('m-water','Bring a big pot of water to a boil','stove',15,15,{timing:'parallel',handsOn:false}),
+      ST('m-boil','Boil potatoes until soft','stove',10,15,{handsOn:false}),
+      ST('m-mash','Drain, mash with butter, salt, pepper','prep',10,10),
+      ST('m-cream','Stream in half and half, fold in cream cheese','prep',5,10,{scales:false}),
+      ST('m-hold','Crock pot on low with a stick of butter on top','slow',60,60,{handsOn:false,scales:false,note:'Optional hold'}),
+    ]},
+  { id:'r-cinnamon',v:1,name:'Ninety Minute Cinnamon Rolls + The Perfect Icing',category:'Breakfast / Dessert',emoji:'🌀',photo:'img/cinnamon-rolls.jpg',
+    source:'https://www.allrecipes.com/recipe/17006/ninety-minute-cinnamon-rolls/',rating:0,yieldQty:12,yieldUnit:'roll',ovenSolo:false,readyOffset:0,
+    notes:'Icing from allrecipes.com/recipe/216759 (The Perfect Cinnamon Roll Icing) is folded in. Bakes at 375°F — if these are for Christmas morning, set a “Ready at” time for them on the Plan tab.',
+    ingredients:[
+      I(3/4,'cup','Milk','dough','Dairy & Eggs'),
+      I(1/4,'cup','Margarine','softened — dough','Dairy & Eggs'),
+      I(3.25,'cup','All-purpose flour','','Pantry',{pantry:true}),
+      I(1,'package','Instant yeast','¼ oz packet','Pantry'),
+      I(1/4,'cup','Granulated sugar','','Pantry',{pantry:true}),
+      I(1/2,'tsp','Salt','dough','Spices',{pantry:true}),
+      I(1/4,'cup','Water','','Other',{skip:true}),
+      I(1,'each','Egg','','Dairy & Eggs'),
+      I(1,'cup','Brown sugar','packed — filling','Pantry'),
+      I(1,'tbsp','Ground cinnamon','filling','Spices',{pantry:true}),
+      I(1/2,'cup','Margarine','softened — filling','Dairy & Eggs'),
+      I(1/2,'cup','Raisins','filling','Pantry',{optional:true}),
+      I(2,'oz','Cream cheese','softened — icing','Dairy & Eggs'),
+      I(7,'tbsp','Butter','softened — icing','Dairy & Eggs'),
+      I(1/2,'tsp','Vanilla extract','icing','Spices',{pantry:true}),
+      I(2,'tbsp','Milk','icing','Dairy & Eggs'),
+      I(1.5,'cup','Powdered sugar','sifted — icing','Pantry'),
+      I(1/4,'tsp','Salt','icing','Spices',{pantry:true}),
+    ],
+    directions:[
+      'DOUGH: Heat the milk in a small saucepan until it just bubbles, then pull it off the heat. Stir in the ¼ cup margarine until melted and let it cool to lukewarm.',
+      'In a large bowl, combine 2¼ cups of the flour with the yeast, sugar and salt. Add the water, egg and milk mixture and beat well. Work in the rest of the flour ½ cup at a time until the dough comes together, then knead on a floured counter about 5 minutes until smooth.',
+      'Cover with a damp towel and rest 10 minutes. Meanwhile, mix the brown sugar, cinnamon and ½ cup softened margarine for the filling.',
+      'Roll the dough to a 12×9-inch rectangle, spread the filling over it (raisins too, if using), roll it up and pinch the seam. Cut into 12 rolls and set them cut-side up in a greased 12-cup muffin pan. Cover and let rise about 30 minutes, until doubled. Heat the oven to 375°F.',
+      'Bake about 20 minutes, until browned.',
+      'ICING (while they bake): Beat the softened cream cheese and butter until creamy. Mix in the vanilla and milk, then the powdered sugar and salt a little at a time until smooth and fluffy.',
+      'Let the rolls cool a few minutes in the pan, ice them while warm, and serve.',
+    ],
+    steps:[
+      ST('c-milk','Scald milk, melt margarine, cool to lukewarm','stove',10,15,{handsOn:true}),
+      ST('c-dough','Mix and knead the dough','prep',15,20),
+      ST('c-rest','Dough rests; mix the filling','rest',10,10,{handsOn:true}),
+      ST('c-roll','Roll out, fill, roll up, cut 12','prep',15,20),
+      ST('c-rise','Rise until doubled','rest',30,30,{handsOn:false}),
+      ST('c-pre','Preheat oven to 375°F','preheat',15,15,{timing:'parallel',temp:375,handsOn:false}),
+      ST('c-bake','Bake until browned','oven',18,22,{temp:375,handsOn:false}),
+      ST('c-icing','Beat the icing','prep',10,10,{timing:'parallel',scales:false,note:'Set the butter + cream cheese out to soften when you start the dough.'}),
+      ST('c-ice','Cool a few minutes, ice, serve','rest',5,10,{handsOn:true}),
+    ]},
+  { id:'r-greenbean',v:1,name:'Best Green Bean Casserole',category:'Side Dish',emoji:'🫛',photo:'img/green-bean-casserole.jpg',
+    source:'https://www.allrecipes.com/recipe/18379/best-green-bean-casserole/',rating:0,yieldQty:6,yieldUnit:'serving',ovenSolo:false,readyOffset:0,
+    notes:'Quick one — the microwave does most of the work, the oven just melts and browns the top.',
+    ingredients:[
+      I(2,'can','Green beans','14.5 oz cans, drained','Pantry'),
+      I(1,'can','Cream of mushroom soup','10.75 oz, condensed','Pantry'),
+      I(1,'can','French fried onions','6 oz','Pantry'),
+      I(4,'oz','Sharp cheddar','shredded (1 cup), split','Dairy & Eggs',{store:'costco'}),
+    ],
+    directions:[
+      'Heat the oven to 350°F.',
+      'In a large microwave-safe bowl, mix the drained green beans and soup. Microwave on high 3–5 minutes until warm.',
+      'Stir in half the cheese and microwave 2–3 minutes more.',
+      'Spread into a casserole dish and top with the fried onions and the rest of the cheese.',
+      'Bake until the cheese melts and the onions just start to brown.',
+    ],
+    steps:[
+      ST('g-mw','Microwave beans + soup, stir in half the cheese','prep',8,10),
+      ST('g-top','Into the dish, top with onions + cheese','prep',5,5),
+      ST('g-pre','Preheat oven to 350°F','preheat',15,15,{timing:'parallel',temp:350,handsOn:false}),
+      ST('g-bake','Bake until melty, onions just browning','oven',10,15,{temp:350,handsOn:false}),
+    ]},
+  { id:'r-mac',v:1,name:'All-Cheddar Baked Mac and Cheese',category:'Side Dish',emoji:'🧀',photo:'img/mac-and-cheese.jpg',
+    source:'https://www.foodnetwork.com',rating:0,yieldQty:1,yieldUnit:'9×13 pan',ovenSolo:false,readyOffset:0,
+    notes:'Food Network Kitchen. The card says 20 min cook time, but the directions bake it 45–50 min — the timeline uses 45–50. Gruyère has no amount on the card; set one if you use it.',
+    ingredients:[
+      I(1.5,'cup','Panko','','Pantry'),
+      I(4,'tbsp','Butter','unsalted, melted — topping','Dairy & Eggs'),
+      I(1,'lb','Elbow macaroni','','Pantry'),
+      I(1,'cup','Heavy cream','','Dairy & Eggs',{packSize:1,packUnit:'pint',packName:'carton'}),
+      I(1,'tsp','Ground mustard','','Spices',{pantry:true}),
+      I(1/2,'tsp','Cayenne','','Spices',{pantry:true}),
+      I(5,'each','Egg','large','Dairy & Eggs'),
+      I(2,'can','Evaporated milk','12 oz cans','Pantry'),
+      I(1.5,'lb','Sharp cheddar','extra sharp, grated (24 oz)','Dairy & Eggs',{packSize:2,packUnit:'lb',packName:'block',store:'costco'}),
+      I(null,'','Gruyère','grated (amount not on card)','Dairy & Eggs',{store:'costco'}),
+      I(null,'','Salt','kosher','Spices',{pantry:true}),
+      I(null,'','Black pepper','','Spices',{pantry:true}),
+    ],
+    directions:[
+      'Heat the oven to 350°F and bring a large pot of salted water to a boil. Toss the panko with the melted butter and 1 tsp salt; set aside.',
+      'Cook the macaroni until al dente, drain, and return it to the pot.',
+      'Whisk the cream, mustard, cayenne, eggs and evaporated milk with salt and pepper. Hold back 2 cups of the cheddar for the top and stir the rest into the sauce.',
+      'Pour the sauce over the pasta and stir over medium heat until warmed through, about 3 minutes.',
+      'Spread into a 9×13 dish and top with the reserved cheddar and the panko.',
+      'Bake 45–50 minutes, until the center is set and the top is golden.',
+    ],
+    steps:[
+      ST('x-shred','Grate the cheddar (+ Gruyère)','prep',15,20,{timing:'ahead',aheadDay:-1,aheadTime:'19:45',aheadMaxDays:3,note:'Bag it and refrigerate.'}),
+      ST('x-water','Boil a big pot of salted water','stove',15,15,{handsOn:false,scales:false}),
+      ST('x-pasta','Cook macaroni al dente, drain','stove',8,10,{handsOn:false,scales:false}),
+      ST('x-sauce','Whisk the egg-cream sauce, stir in cheese','prep',10,10,{timing:'parallel'}),
+      ST('x-combine','Stir sauce + pasta over medium heat','stove',3,5,{handsOn:true}),
+      ST('x-assemble','Into the 9×13, top with cheddar + panko','prep',5,5),
+      ST('x-pre','Preheat oven to 350°F','preheat',15,15,{timing:'parallel',temp:350,handsOn:false}),
+      ST('x-bake','Bake until set and golden','oven',45,50,{temp:350,handsOn:false}),
+    ]},
+  { id:'r-dinnerrolls',v:1,name:'Classic Dinner Rolls',category:'Bread',emoji:'🍞',photo:'img/dinner-rolls.jpg',
+    source:'https://www.allrecipes.com/recipe/215378/classic-dinner-rolls/',rating:0,yieldQty:12,yieldUnit:'roll',ovenSolo:false,readyOffset:0,
+    notes:'Uses RapidRise (instant) yeast, so only one short rise.',
+    ingredients:[
+      I(2,'cup','All-purpose flour','plus extra if needed','Pantry',{pantry:true}),
+      I(1,'package','Instant yeast','Fleischmann\'s RapidRise envelope','Pantry'),
+      I(2,'tbsp','Granulated sugar','','Pantry',{pantry:true}),
+      I(1/2,'tsp','Salt','','Spices',{pantry:true}),
+      I(1/2,'cup','Milk','','Dairy & Eggs'),
+      I(1/4,'cup','Water','','Other',{skip:true}),
+      I(2,'tbsp','Butter','plus melted butter for brushing','Dairy & Eggs'),
+    ],
+    directions:[
+      'Mix ¾ cup of the flour with the yeast, sugar and salt in a large bowl.',
+      'Warm the milk, water and butter to 120–130°F (very warm, not hot) and beat it into the flour mixture.',
+      'Add the rest of the flour a bit at a time until you have a soft dough. Knead 8–10 minutes until smooth, then cover and rest 10 minutes.',
+      'Divide into 12 pieces, roll into balls and set them in a greased 8-inch round pan. Cover and let rise somewhere warm about 30 minutes, until doubled.',
+      'Bake at 375°F about 20 minutes. Turn out of the pan, brush with melted butter if you like, and serve warm.',
+    ],
+    steps:[
+      ST('d-mix','Warm liquids, mix the dough','prep',10,10),
+      ST('d-knead','Knead until smooth','prep',8,10),
+      ST('d-rest','Rest, covered','rest',10,10,{handsOn:false}),
+      ST('d-shape','Shape 12 balls into the pan','prep',10,15),
+      ST('d-rise','Rise until doubled','rest',30,30,{handsOn:false}),
+      ST('d-pre','Preheat oven to 375°F','preheat',15,15,{timing:'parallel',temp:375,handsOn:false}),
+      ST('d-bake','Bake until golden','oven',18,20,{temp:375,handsOn:false}),
+      ST('d-brush','Brush with melted butter','prep',2,2,{scales:false}),
+    ]},
+];
+function mergeBuiltins(s){
+  s.builtinSeen=s.builtinSeen||{};
+  for(const b of BUILTINS){
+    const have=s.recipes.find(r=>r.id===b.id);
+    const copy=JSON.parse(JSON.stringify(b)); delete copy.v;
+    if(!have){ if(!s.builtinSeen[b.id]) s.recipes.push(copy); }
+    else if(!have.photo&&copy.photo) have.photo=copy.photo;
+    s.builtinSeen[b.id]=b.v;
+  }
 }
 function blankStore(){ return {got:{},qty:{},where:{},extras:[]}; }
 function newFeast(name,serveAt){ return {id:'f-'+uid(),name:name||'New Feast',serveAt:serveAt||'2026-12-25T15:00',ovens:1,menu:[],guests:[{id:uid(),name:'Us (the hosts)',count:4,host:true,arrive:''}],overrides:{},done:{},store:blankStore()}; }
 function seed(){
   const f=newFeast('Christmas Feast','2026-12-25T15:00');
   f.menu.push({id:'m-potatoes',recipeId:'r-potatoes',batch:1,broughtBy:'',buffer:null,name:'',emoji:''});
-  return {v:2,recipes:[seedRecipe()],feasts:[f],cur:f.id,ui:{tab:'plan',openStore:{},previewAt:''}};
+  return {v:2,recipes:[],feasts:[f],cur:f.id,ui:{tab:'plan',openStore:{},previewAt:''}};
 }
 function migrateV1(d){
   const s={v:2,recipes:[],feasts:[],ui:{tab:'plan',openStore:{},previewAt:''}};
@@ -346,6 +542,7 @@ function save(){ try{ localStorage.setItem(LS_KEY,JSON.stringify(S)); }catch(e){
 let S=load();
 S.ui=S.ui||{}; S.ui.tab=S.ui.tab||'plan'; S.ui.openStore=S.ui.openStore||{};
 if(!S.feasts.length){const f=newFeast('Christmas Feast');S.feasts.push(f);S.cur=f.id;}
+mergeBuiltins(S);
 const F=()=>S.feasts.find(f=>f.id===S.cur)||S.feasts[0];
 const R=id=>S.recipes.find(r=>r.id===id);
 
@@ -378,7 +575,7 @@ function schedule(f){
   const items=[], issues=[];
   const serveDay=new Date(serve); serveDay.setHours(0,0,0,0);
   for(const D of dishCtx(f)){
-    const ready=serve-D.readyOffset*MIN;
+    const ready=D.m.readyAt?parseLocal(dayKey(serve)+'T'+D.m.readyAt):serve-D.readyOffset*MIN;
     if(D.brought){
       const b=D.m.buffer;
       const arr=D.guest&&D.guest.arrive?parseLocal(dayKey(serve)+'T'+D.guest.arrive):null;
@@ -406,7 +603,7 @@ function schedule(f){
     for(const s of D.steps.filter(s=>s.timing==='ahead')){
       const dMax=stepDur(s,D,'max'), dMin=stepDur(s,D,'min'); const k=D.id+'|'+s.id;
       const [hh,mm]=(s.aheadTime||'19:00').split(':').map(Number);
-      const sug=serveDay.getTime()+(Number(s.aheadDay)||-1)*DAY+(hh*60+mm)*MIN;
+      const sug=serveDay.getTime()+(s.aheadDay==null?-1:Number(s.aheadDay))*DAY+(hh*60+mm)*MIN;
       const start=f.overrides[k]?parseLocal(f.overrides[k]):sug;
       const it={D,step:s,key:k,start,end:start+dMax*MIN,dMin,dMax,ahead:true,suggested:sug,overridden:!!f.overrides[k],latestStart:chainStart-dMax*MIN};
       const maxDays=Number(s.aheadMaxDays)||0; if(maxDays)it.earliestStart=serveDay.getTime()-maxDays*DAY;
@@ -429,12 +626,21 @@ function schedule(f){
     const pk=[A.D.id,B.D.id].sort().join('~')+why; if(seen.has(pk))continue; seen.add(pk);
     issues.push({lvl:'bad',msg:`<b>🔥 Oven brawl, ${fmtTime(Math.max(A.start,B.start))}–${fmtTime(Math.min(A.end,B.end))}</b>${why}. Move one earlier and reheat, change its heat-up, or bump the serve time.`});
   }
-  const hand=items.filter(i=>i.step.handsOn); const hs=new Set();
+  for(const [kind,label] of [['pressure','🍲 Instant Pot fight'],['slow','🫕 Crock pot fight']]){
+    const ap=items.filter(i=>i.step.kind===kind); const as=new Set();
+    for(let a=0;a<ap.length;a++)for(let b=a+1;b<ap.length;b++){ const A=ap[a],B=ap[b]; if(A.D===B.D||!(A.start<B.end&&B.start<A.end))continue;
+      const k=[A.D.id,B.D.id].sort().join('~'); if(as.has(k))continue; as.add(k);
+      issues.push({lvl:'bad',msg:`<b>${label}, ${fmtTime(Math.max(A.start,B.start))}</b>${esc(A.D.name)} and ${esc(B.D.name)} both need it. Unless you own two, move one.`}); }
+  }
+  const hand=items.filter(i=>i.step.handsOn); const hs=new Set(); const handIssues=[];
   for(let a=0;a<hand.length;a++)for(let b=a+1;b<hand.length;b++){
     const A=hand[a],B=hand[b]; if(A.D===B.D||!(A.start<B.end&&B.start<A.end))continue;
     const k=[A.key,B.key].sort().join('~'); if(hs.has(k))continue; hs.add(k);
-    issues.push({lvl:'warn',msg:`<b>🙌 Need more hands at ${fmtTime(Math.max(A.start,B.start))}</b>“${esc(A.step.name)}” and “${esc(B.step.name)}” overlap. Fine if two of you are cooking.`});
+    handIssues.push({t:Math.max(A.start,B.start),a:A.step.name,b:B.step.name});
   }
+  handIssues.sort((x,y)=>x.t-y.t);
+  if(handIssues.length===1){const h=handIssues[0]; issues.push({lvl:'warn',msg:`<b>🙌 Need more hands at ${fmtTime(h.t)}</b>“${esc(h.a)}” and “${esc(h.b)}” overlap. Fine if two of you are cooking.`});}
+  else if(handIssues.length>1) issues.push({lvl:'warn',msg:`<b>🙌 Two-cook moments (${handIssues.length})</b>Fine if two of you are cooking, otherwise someone's juggling:<details style="margin-top:4px"><summary>See them</summary>${handIssues.map(h=>`<div style="margin-top:4px">${fmtTime(h.t)} · ${esc(h.a)} + ${esc(h.b)}</div>`).join('')}</details>`});
   items.sort((x,y)=>x.start-y.start||x.end-y.end);
   return {serve,items,issues};
 }
@@ -507,7 +713,8 @@ function menuItemHTML(D){
   }
   const r=D.r;
   return `<div class="mi"><div class="row"><span style="font-size:26px">${esc(D.emoji)}</span><div class="grow"><div class="nm" style="cursor:pointer" onclick="go('recipe:${r.id}')">${esc(r.name)}</div><div class="small muted">Makes ${yieldText(r,D.batch)}${r.ovenSolo?' · 🔒 hogs the oven':''}</div></div><button class="x" onclick="delMenu(${mi})">✕</button></div>
-    <div class="row wrap" style="margin-top:8px"><div class="seg sm" style="flex:1;min-width:200px">${BATCHES.map(b=>`<button class="${D.batch===b?'on':''}" onclick="F().menu[${mi}].batch=${b};rerender()">${fracStr(b)}×</button>`).join('')}</div>${who}</div></div>`;
+    <div class="row wrap" style="margin-top:8px"><div class="seg sm" style="flex:1;min-width:200px">${BATCHES.map(b=>`<button class="${D.batch===b?'on':''}" onclick="F().menu[${mi}].batch=${b};rerender()">${fracStr(b)}×</button>`).join('')}</div>${who}</div>
+    <div class="row" style="margin-top:8px"><span class="small muted">⏰ Ready</span><input type="time" style="width:130px;padding:5px 8px" value="${esc(m.readyAt||'')}" onchange="F().menu[${mi}].readyAt=this.value;rerender()">${m.readyAt?`<button class="btn xs ghost" onclick="F().menu[${mi}].readyAt='';rerender()">With the feast</button>`:`<span class="small muted">with the feast</span>`}</div></div>`;
 }
 function setMaker(mi,gid){ const m=F().menu[mi]; m.broughtBy=gid; if(gid&&!m.buffer&&m.recipeId){ const r=R(m.recipeId); const ov=r&&r.steps.find(s=>s.kind==='oven'); m.buffer=ov?{kind:'oven',min:20,temp:ov.temp||350,label:'Reheat'}:null; } rerender(); }
 function setBuf(mi,k,v){ const m=F().menu[mi];
@@ -535,7 +742,7 @@ function damageReport(f){
   const hc=headcount(f)||1; const tot={cheese:0,butter:0,cream:0,potato:0,meat:0};
   for(const D of dishCtx(f)){ if(D.brought||!D.r)continue;
     for(const i of D.r.ingredients){ if(i.qty==null)continue; const q=i.qty*D.batch; let oz=null;
-      if(UNIT[i.unit]&&UNIT[i.unit][0]==='wt')oz=q*UNIT[i.unit][1]; else if(UNIT[i.unit])oz=q*UNIT[i.unit][1]/48*8; else if(i.unit==='stick')oz=q*4; if(oz==null)continue;
+      if(UNIT[i.unit]&&UNIT[i.unit][0]==='wt')oz=q*UNIT[i.unit][1]; else if(UNIT[i.unit])oz=q*UNIT[i.unit][1]/48*8; if(oz==null)continue;
       const n=i.name.toLowerCase();
       if(/cheddar|gruy|cheese|parmesan|mozz|brie/.test(n))tot.cheese+=oz; else if(/butter/.test(n))tot.butter+=oz; else if(/cream/.test(n))tot.cream+=oz; else if(/potato/.test(n))tot.potato+=oz; else if(/turkey|ham|beef|rib|pork/.test(n))tot.meat+=oz; } }
   const dairy=tot.cheese+tot.butter+tot.cream, per=dairy/hc;
@@ -554,7 +761,7 @@ function damageReport(f){
 }
 
 /* ---------- TIMELINE ---------- */
-function kindClass(s){ if(s.buffer)return 'buffer'; return {prep:'prep',oven:'oven',preheat:'preheat',rest:'rest',stove:'stove'}[s.kind]||'other'; }
+function kindClass(s){ if(s.buffer)return 'buffer'; return {prep:'prep',oven:'oven',preheat:'preheat',rest:'rest',stove:'stove',pressure:'pressure',slow:'slow'}[s.kind]||'other'; }
 function stepChips(it){
   const s=it.step,c=[];
   if(s.buffer&&it.D.guest)c.push(`<span class="chip gift">🎁 ${esc(it.D.guest.name)}'s</span>`);
@@ -562,6 +769,8 @@ function stepChips(it){
   if(s.kind==='oven'||s.kind==='preheat')c.push(`<span class="chip oven">🔥 ${s.temp?s.temp+'°':'Oven'}</span>`);
   if((s.kind==='oven'||s.kind==='preheat')&&it.D.ovenSolo)c.push(`<span class="chip lock">🔒 Oven hog</span>`);
   if(s.kind==='stove')c.push(`<span class="chip oven">🍳 Stove</span>`);
+  if(s.kind==='pressure')c.push(`<span class="chip" style="background:#dcecf3;color:#1f4f66">🍲 Instant Pot</span>`);
+  if(s.kind==='slow')c.push(`<span class="chip" style="background:#f1e1cf;color:#6b4430">🫕 Crock pot</span>`);
   c.push(s.handsOn?`<span class="chip hand">🙌 Hands-on</span>`:`<span class="chip off">⏳ Hands-off</span>`);
   c.push(`<span class="chip">${it.dMin<it.dMax?fmtDur(it.dMin)+'–'+fmtDur(it.dMax):fmtDur(it.dMax)}</span>`);
   return c.join('');
@@ -606,7 +815,7 @@ function ganttHTML(items,f,dayStart,isServe){
   }
   return `<div class="gantt"><div class="g-in" style="width:${W+88}px">${html}</div></div>`;
 }
-const LEGEND=`<div class="legend"><span><i style="background:var(--butter)"></i>Prep</span><span><i style="background:var(--cran)"></i>Oven</span><span><i style="background:#f6a7b4"></i>Preheat</span><span><i style="background:var(--plum)"></i>Stove</span><span><i style="background:var(--pickle)"></i>Rest</span><span><i style="background:#c9a3c3"></i>Guest dish heat-up</span></div>`;
+const LEGEND=`<div class="legend"><span><i style="background:var(--butter)"></i>Prep</span><span><i style="background:var(--cran)"></i>Oven</span><span><i style="background:#f6a7b4"></i>Preheat</span><span><i style="background:var(--plum)"></i>Stove</span><span><i style="background:var(--pickle)"></i>Rest</span><span><i style="background:#2f6f8f"></i>Instant Pot</span><span><i style="background:#8a5a2b"></i>Crock pot</span><span><i style="background:#c9a3c3"></i>Guest dish heat-up</span></div>`;
 function viewTimeline(){
   const f=F();
   if(!f.menu.length)return `<div class="empty"><div class="big">🗓️</div>Nothing to schedule yet.<br><br><button class="btn" onclick="go('plan')">Plan the menu</button></div>`;
@@ -660,7 +869,7 @@ function viewRecipe(tab){
 function storeAgg(f){
   const map={};
   for(const D of dishCtx(f)){ if(D.brought||!D.r)continue;
-    for(const i of D.r.ingredients){
+    for(const i of D.r.ingredients){ if(i.skip)continue;
       const key=i.name.trim().toLowerCase().replace(/\s+/g,' ');
       const m=map[key]=map[key]||{key,name:i.name.trim(),section:i.section||'Other',pantry:!!i.pantry,store:i.store||'stater',parts:[],optionalAll:true,pack:null};
       if(!i.optional)m.optionalAll=false;
@@ -670,7 +879,7 @@ function storeAgg(f){
   for(const m of Object.values(map)){
     const byFam={}; let loose=false;
     for(const p of m.parts){ if(p.q==null){loose=true;continue;} const u=UNIT[p.unit]; const fam=u?u[0]:'u:'+p.unit; byFam[fam]=(byFam[fam]||0)+(u?p.q*u[1]:p.q); }
-    m.totals=Object.entries(byFam).map(([fam,base])=>{ if(fam==='vol'||fam==='wt'){const [q,u]=bestUnit(fam,base);return {q,unit:u,fam,base};} return {q:base,unit:fam.slice(2),fam}; });
+    m.totals=Object.entries(byFam).map(([fam,base])=>{ if(fam==='vol'&&/butter|margarine/i.test(m.name))return {q:base/24,unit:'stick',fam,base}; if(fam==='vol'||fam==='wt'){const [q,u]=bestUnit(fam,base);return {q,unit:u,fam,base};} return {q:base,unit:fam.slice(2),fam}; });
     m.auto=m.totals.map(t=>qtyText(t.q,t.unit)).join(' + ')+(loose?(m.totals.length?' + ':'')+'as needed':'');
     if(m.pack&&m.totals.length===1){ const t=m.totals[0], pu=UNIT[m.pack.unit];
       if(pu&&t.fam===pu[0]){ const n=Math.ceil(t.base/(m.pack.size*pu[1])-0.001); m.buy=`≈ ${n} × ${fracStr(m.pack.size)}-${m.pack.unit} ${m.pack.name}${n>1?'s':''}`; } }
@@ -815,7 +1024,7 @@ function renderEditor(){
       <div class="f3" style="margin-top:6px"><div><label>Aisle</label><select onchange="ED.ingredients[${ix}].section=this.value">${SECTIONS.map(s=>`<option ${i.section===s?'selected':''}>${s}</option>`).join('')}</select></div>
         <div><label>Sold as (size)</label><input inputmode="decimal" value="${i.packSize?esc(fracStr(i.packSize)):''}" placeholder="2" onchange="ED.ingredients[${ix}].packSize=parseQty(this.value)"></div>
         <div><label>Unit · package</label><div class="row" style="gap:4px"><select style="padding:9px 4px" onchange="ED.ingredients[${ix}].packUnit=this.value">${UNIT_LIST.map(u=>`<option ${(i.packUnit||'')===u?'selected':''}>${u}</option>`).join('')}</select><input value="${esc(i.packName||'')}" placeholder="block" oninput="ED.ingredients[${ix}].packName=this.value"></div></div></div>
-      <div class="row wrap" style="margin-top:8px"><label class="tg"><input type="checkbox" ${i.pantry?'checked':''} onchange="ED.ingredients[${ix}].pantry=this.checked"> Pantry staple</label><label class="tg"><input type="checkbox" ${i.optional?'checked':''} onchange="ED.ingredients[${ix}].optional=this.checked"> Optional</label>
+      <div class="row wrap" style="margin-top:8px"><label class="tg"><input type="checkbox" ${i.pantry?'checked':''} onchange="ED.ingredients[${ix}].pantry=this.checked"> Pantry staple</label><label class="tg"><input type="checkbox" ${i.optional?'checked':''} onchange="ED.ingredients[${ix}].optional=this.checked"> Optional</label><label class="tg"><input type="checkbox" ${i.skip?'checked':''} onchange="ED.ingredients[${ix}].skip=this.checked"> Not on haul list</label>
         <span class="grow"></span><span class="tools" style="display:flex;gap:6px">${rowTools('ingredients',ix)}</span></div></div>`).join('')}
     <div class="row wrap"><button class="btn sm" onclick="ED.ingredients.push({id:uid(),qty:null,unit:'',name:'',prep:'',section:'Produce',store:'stater'});renderEditor()">＋ Ingredient</button><button class="btn sm ghost" onclick="openPaste()">📋 Paste a whole list</button></div>`;
   if(sec==='time') body=`<div class="small muted" style="margin-bottom:10px">List the steps in order. The app counts backward from serve time. Use <b>Do ahead</b> for night-before jobs and <b>Alongside</b> for things like preheating.</div>
@@ -823,7 +1032,7 @@ function renderEditor(){
       <div class="fld"><label>Step ${ix+1}</label><input value="${esc(s.name)}" placeholder="Bake, covered" oninput="ED.steps[${ix}].name=this.value"></div>
       <div class="f3"><div><label>Min time</label><input inputmode="numeric" value="${esc(s.min)}" onchange="ED.steps[${ix}].min=Number(this.value)||0;if(ED.steps[${ix}].max<ED.steps[${ix}].min)ED.steps[${ix}].max=ED.steps[${ix}].min;renderEditor()"></div>
         <div><label>Max time</label><input inputmode="numeric" value="${esc(s.max)}" onchange="ED.steps[${ix}].max=Math.max(Number(this.value)||0,ED.steps[${ix}].min)"></div>
-        <div><label>Type</label><select onchange="ED.steps[${ix}].kind=this.value;renderEditor()">${[['prep','Prep'],['oven','Oven'],['preheat','Preheat'],['stove','Stovetop'],['rest','Rest / chill'],['other','Other']].map(([v,l])=>`<option value="${v}" ${s.kind===v?'selected':''}>${l}</option>`).join('')}</select></div></div>
+        <div><label>Type</label><select onchange="ED.steps[${ix}].kind=this.value;renderEditor()">${[['prep','Prep'],['oven','Oven'],['preheat','Preheat'],['stove','Stovetop'],['pressure','Instant Pot'],['slow','Crock pot'],['rest','Rest / chill'],['other','Other']].map(([v,l])=>`<option value="${v}" ${s.kind===v?'selected':''}>${l}</option>`).join('')}</select></div></div>
       <div class="f2" style="margin-top:6px"><div><label>When</label><select onchange="ED.steps[${ix}].timing=this.value;renderEditor()">${[['seq','In order, day of'],['parallel','Alongside previous step'],['ahead','Do ahead (pick a day)']].map(([v,l])=>`<option value="${v}" ${s.timing===v?'selected':''}>${l}</option>`).join('')}</select></div>
         ${(s.kind==='oven'||s.kind==='preheat')?`<div><label>Oven °F</label><input inputmode="numeric" value="${esc(s.temp||'')}" oninput="ED.steps[${ix}].temp=Number(this.value)||0"></div>`:'<div></div>'}</div>
       ${s.timing==='ahead'?`<div class="f3" style="margin-top:6px"><div><label>Suggest</label><select onchange="ED.steps[${ix}].aheadDay=Number(this.value)">${[-1,-2,-3].map(n=>`<option value="${n}" ${(s.aheadDay||-1)==n?'selected':''}>${-n} day${n<-1?'s':''} before</option>`).join('')}</select></div>
