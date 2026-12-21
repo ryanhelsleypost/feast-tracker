@@ -222,7 +222,7 @@ ol.dir li{margin:0 0 10px}
 <div id="app"></div>
 <div id="modal-root"></div>
 <script>
-const FEAST_BUILD='2026-12-20-V4-FIXINS';
+const FEAST_BUILD='2026-12-20-V4-FRESH';
 const LS_KEY='feast_tracker_v2', LS_V1='feast_tracker_v1';
 
 /* ---------- helpers ---------- */
@@ -1192,7 +1192,13 @@ save(); render();
 setInterval(()=>{ const c=$('#cdown'); if(c)c.innerHTML=countdownHTML();
   const busy=$('.modal')||(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName));
   if(S.ui.tab==='cook'&&!busy)render(); },30000);
-if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}); }
+// Update check: the home-screen app often resumes without reloading, so look for a newer build whenever it comes back to the front.
+async function checkForUpdate(){
+  try{ const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text(); const m=t.match(/FEAST_BUILD='([^']+)'/);
+    if(m&&m[1]!==FEAST_BUILD&&!$('#upd')){ document.body.insertAdjacentHTML('beforeend',`<button id="upd" onclick="location.replace(location.pathname+'?v='+Date.now())" style="position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 16px);transform:translateX(-50%);z-index:90;background:var(--butter);color:var(--gravy);border:2px solid var(--gravy);box-shadow:3px 3px 0 var(--gravy);border-radius:999px;padding:12px 20px;font:800 15px Nunito,sans-serif">🍗 Fresh batch out of the oven — tap to update</button>`); } }catch(e){}
+}
+checkForUpdate(); document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkForUpdate(); });
 </script>
 </body>
 </html>
