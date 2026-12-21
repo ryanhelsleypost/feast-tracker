@@ -229,7 +229,7 @@ ol.dir li{margin:0 0 10px}
 <div id="app"></div>
 <div id="modal-root"></div>
 <script>
-const FEAST_BUILD='2026-12-20-V7-TIDY';
+const FEAST_BUILD='2026-12-20-V7-COURSES';
 const LS_KEY='feast_tracker_v2', LS_V1='feast_tracker_v1';
 
 /* ---------- helpers ---------- */
@@ -990,7 +990,7 @@ function viewPlan(){
 
   ${secHdr('menu','On the menu',`${D.length} item${D.length===1?'':'s'}`)}
   ${isCol('menu')?'':`<div class="card">
-    ${D.length?(()=>{ const g={}; for(const d of D){const t=d.r?tagOf(d.r):'other'; (g[t]=g[t]||[]).push(d);} return [...TAGS.map(t=>t[0]),'other'].filter(t=>g[t]).map(t=>{const T=TAGS.find(x=>x[0]===t)||['other','🎁','Other'];return `<div class="aisle" style="margin-top:10px">${T[1]} ${T[2]}</div>${g[t].map(menuItemHTML).join('')}`;}).join(''); })():`<div class="empty"><div class="big">🍽️</div>The table is tragically empty.<br>Add something buttery.</div>`}
+    ${D.length?(()=>{ const g={}; for(const d of D){const t=d.r?tagOf(d.r):(d.m.tag||'other'); (g[t]=g[t]||[]).push(d);} return [...TAGS.map(t=>t[0]),'other'].filter(t=>g[t]).map(t=>{const T=TAGS.find(x=>x[0]===t)||['other','🎁','Other'];return `<div class="aisle" style="margin-top:10px">${T[1]} ${T[2]}</div>${g[t].map(menuItemHTML).join('')}`;}).join(''); })():`<div class="empty"><div class="big">🍽️</div>The table is tragically empty.<br>Add something buttery.</div>`}
     <div class="row wrap" style="margin-top:12px"><button class="btn sm" onclick="openPicker()">＋ From our recipes</button><button class="btn sm ghost" onclick="addBrought()">🎁 A guest is bringing…</button><button class="btn sm ghost" onclick="writeIn('')">✍️ Write in an item</button></div>
   </div>`}
   ${damageReport(f)}
@@ -1021,7 +1021,7 @@ function menuItemHTML(D){
   if(D.brought){
     const b=m.buffer||{kind:'none'};
     return `<div class="mi"><div class="row"><span style="font-size:26px">${esc(D.emoji)}</span><div class="grow">${m.recipeId?`<div class="nm">${esc(D.name)}</div>`:`<input style="font-weight:800" value="${esc(m.name)}" placeholder="What are they bringing?" onchange="F().menu[${mi}].name=this.value;rerender()">`}
-      <div style="margin-top:6px">${who}</div></div><button class="x" onclick="delMenu(${mi})">✕</button></div>
+      <div class="row wrap" style="margin-top:6px;gap:6px">${who}${m.recipeId?'':`<select style="width:auto;font-weight:700;padding:5px 8px" onchange="F().menu[${mi}].tag=this.value;rerender()">${TAGS.map(t=>`<option value="${t[0]}" ${(m.tag||'')===t[0]?'selected':''}>${t[1]} ${t[2].replace(/s$/,'')}</option>`).join('')}</select>`}</div></div><button class="x" onclick="delMenu(${mi})">✕</button></div>
       <div class="small muted" style="margin:8px 0 4px">Skips our timeline. Any heat-up or prep once it's here?</div>
       <div class="row wrap"><select style="width:auto" onchange="setBuf(${mi},'kind',this.value)">${[['none','Nope — straight to the table'],['oven','Reheat in the oven'],['stove','Warm on the stove'],['rest','Plate / set out'],['other','Other prep']].map(([v,l])=>`<option value="${v}" ${(m.buffer?b.kind:'none')===v?'selected':''}>${l}</option>`).join('')}</select>
       ${m.buffer?`<input inputmode="numeric" style="width:72px" value="${esc(b.min)}" onchange="setBuf(${mi},'min',parseInt(this.value)||0)"><span class="small">min</span>${b.kind==='oven'?`<span class="small">at</span><input inputmode="numeric" style="width:72px" value="${esc(b.temp||350)}" onchange="setBuf(${mi},'temp',parseInt(this.value)||0)"><span class="small">°F</span>`:''}`:''}</div>
@@ -1047,7 +1047,7 @@ function addGuest(){ const f=F(); f.guests.push({id:uid(),name:'',count:1,arrive
 function delGuest(ix){ const f=F(), g=f.guests[ix]; if(g.name&&!confirm(`Uninvite ${g.name}?`))return; f.menu.forEach(m=>{if(m.broughtBy===g.id)m.broughtBy='';}); f.guests.splice(ix,1); rerender(); }
 function setAllArrive(){ const v=$('#allarr').value; if(!v)return; F().guests.forEach(g=>{if(!g.host)g.arrive=v;}); rerender(); }
 function delMenu(mi){ F().menu.splice(mi,1); rerender(); }
-function addBrought(){ const f=F(); const g=f.guests.find(x=>!x.host); const nm={id:'m-'+uid(),recipeId:'',batch:1,broughtBy:g?g.id:'',buffer:null,name:'',emoji:'🎁'}; f.menu.push(nm); S.ui.openMi=S.ui.openMi||{}; S.ui.openMi[nm.id]=true; if(!g)alert('Add the guest first so you can assign it to them — I added the dish for now.'); rerender(); }
+function addBrought(){ const f=F(); const g=f.guests.find(x=>!x.host); const nm={id:'m-'+uid(),recipeId:'',batch:1,broughtBy:g?g.id:'',buffer:null,name:'',emoji:'🎁',tag:'side'}; f.menu.push(nm); S.ui.openMi=S.ui.openMi||{}; S.ui.openMi[nm.id]=true; if(!g)alert('Add the guest first so you can assign it to them — I added the dish for now.'); rerender(); }
 function openPicker(){
   const f=F(); const on=new Set(f.menu.map(m=>m.recipeId));
   window._pick=new Set();
