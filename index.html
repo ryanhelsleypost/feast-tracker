@@ -11,6 +11,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
@@ -222,7 +224,7 @@ ol.dir li{margin:0 0 10px}
 <div id="app"></div>
 <div id="modal-root"></div>
 <script>
-const FEAST_BUILD='2026-12-20-V5-SHELLS-FILLED';
+const FEAST_BUILD='2026-12-20-V6-SYNC';
 const LS_KEY='feast_tracker_v2', LS_V1='feast_tracker_v1';
 
 /* ---------- helpers ---------- */
@@ -658,7 +660,7 @@ function load(){
   try{ const raw=localStorage.getItem(LS_V1); if(raw){ const d=JSON.parse(raw); if(d&&d.dishes&&d.dishes.length)return migrateV1(d); } }catch(e){}
   return seed();
 }
-function save(){ try{ localStorage.setItem(LS_KEY,JSON.stringify(S)); }catch(e){ alert('Could not save — storage may be full (photos take the most room).'); } }
+function save(){ try{ localStorage.setItem(LS_KEY,JSON.stringify(S)); }catch(e){ alert('Could not save — storage may be full (photos take the most room).'); }  try{ syncQueuePush(); }catch(e){} }
 let S=load();
 S.ui=S.ui||{}; S.ui.tab=S.ui.tab||'plan'; S.ui.openStore=S.ui.openStore||{};
 if(!S.feasts.length){const f=newFeast('Christmas Feast');S.feasts.push(f);S.cur=f.id;}
@@ -767,6 +769,108 @@ function schedule(f){
   return {serve,items,issues};
 }
 
+/* ---------- cloud sync (same Firebase project as Heath / Skipper) ---------- */
+const FB_CFG={apiKey:"AIzaSyC_qFRRlSCHHfU16I-y5QvcTesSF0b19fo",authDomain:"heath-19fe4.firebaseapp.com",databaseURL:"https://heath-19fe4-default-rtdb.firebaseio.com",projectId:"heath-19fe4",storageBucket:"heath-19fe4.firebasestorage.app",messagingSenderId:"372731899046",appId:"1:372731899046:web:f4266e7899961288961867"};
+const SYNC={code:localStorage.getItem('feast_sync_code')||'',ref:null,clientId:uid()+uid(),status:'off',msg:'',applying:false,
+  localStamp:Number(localStorage.getItem('feast_sync_stamp')||0),debounce:null,lastJson:'',resumeHold:null,lastSnap:0};
+const syncPath=()=>'ledgers/feast_'+SYNC.code;
+function syncData(){ return {recipes:S.recipes,feasts:S.feasts,builtinSeen:S.builtinSeen||{}}; }
+// Firebase keys can't contain . # $ / [ ] — encode those (e.g. a write-in called "Dr. Pepper")
+function fbEnc(v){ if(Array.isArray(v))return v.map(fbEnc); if(v&&typeof v==='object'){ const o={}; for(const [k,x] of Object.entries(v)){ if(x===undefined)continue; const kk=(/[.#$/\[\]]/.test(k)||k==='')?'k~'+encodeURIComponent(k).replace(/\./g,'%2E'):k; o[kk]=fbEnc(x);} return o;} return v; }
+function fbDec(v){ if(Array.isArray(v))return v.map(fbDec); if(v&&typeof v==='object'){ const o={}; for(const [k,x] of Object.entries(v)){ o[k.startsWith('k~')?decodeURIComponent(k.slice(2)):k]=fbDec(x);} return o;} return v; }
+const arr=x=>Array.isArray(x)?x.filter(v=>v!=null):(x&&typeof x==='object'?Object.values(x):[]);
+const obj=x=>(x&&typeof x==='object'&&!Array.isArray(x))?x:{};
+function normalizeData(d){
+  d.recipes=arr(d.recipes).map(r=>Object.assign(r,{ingredients:arr(r.ingredients),steps:arr(r.steps),directions:arr(r.directions),tags:arr(r.tags)}));
+  d.feasts=arr(d.feasts).map(f=>{ f.menu=arr(f.menu); f.guests=arr(f.guests); f.overrides=obj(f.overrides); f.done=obj(f.done);
+    f.store=obj(f.store); f.store.got=obj(f.store.got); f.store.qty=obj(f.store.qty); f.store.where=obj(f.store.where); f.store.extras=arr(f.store.extras); return f; });
+  d.builtinSeen=obj(d.builtinSeen); return d;
+}
+function syncSet(st,msg){ SYNC.status=st; SYNC.msg=msg||''; const d=$('#syncdot'); if(d)d.style.background=syncColor(); if($('#sync-status'))$('#sync-status').innerHTML=syncStatusText(); }
+const syncColor=()=>({synced:'#7bd66a',connecting:'#ffc93c',error:'#ff5a6e'}[SYNC.status]||'rgba(255,255,255,.3)');
+const syncStatusText=()=>({synced:'✅ Synced',connecting:'⏳ Syncing…',error:'⚠️ '+esc(SYNC.msg||'Sync problem'),off:'Not connected'}[SYNC.status]||'');
+function syncQueuePush(){
+  if(!SYNC.ref||SYNC.applying)return;
+  const j=JSON.stringify(syncData()); if(j===SYNC.lastJson)return;
+  syncSet('connecting'); clearTimeout(SYNC.debounce);
+  const wait=(SYNC.resumeHold&&Date.now()-SYNC.resumeHold<4000)?(4300-(Date.now()-SYNC.resumeHold)):800;
+  SYNC.debounce=setTimeout(syncPushNow,wait);
+}
+function syncPushNow(){
+  if(!SYNC.ref)return;
+  const data=syncData(); SYNC.lastJson=JSON.stringify(data);
+  SYNC.localStamp=Date.now(); localStorage.setItem('feast_sync_stamp',String(SYNC.localStamp));
+  SYNC.ref.set({app:'feast',updatedAt:SYNC.localStamp,clientId:SYNC.clientId,data:fbEnc(JSON.parse(SYNC.lastJson))})
+    .then(()=>{ syncSet('synced'); syncSnapshot(); }).catch(e=>syncSet('error',e.message));
+}
+function syncApply(v){
+  const data=normalizeData(fbDec(v.data||{}));
+  SYNC.applying=true;
+  if(data.recipes.length)S.recipes=data.recipes;
+  if(data.feasts.length)S.feasts=data.feasts;
+  S.builtinSeen=data.builtinSeen;
+  if(!S.feasts.find(f=>f.id===S.cur))S.cur=S.feasts[0].id;
+  SYNC.lastJson=JSON.stringify(syncData());
+  mergeBuiltins(S);
+  SYNC.localStamp=v.updatedAt||Date.now(); localStorage.setItem('feast_sync_stamp',String(SYNC.localStamp));
+  try{ localStorage.setItem(LS_KEY,JSON.stringify(S)); }catch(e){}
+  SYNC.applying=false;
+  if(isEditing()||$('.modal'))S._dirty=true; else render();
+  syncQueuePush(); // only pushes if the built-in merge added something
+}
+function syncInit(){
+  if(!SYNC.code){ syncSet('off'); return; }
+  if(typeof firebase==='undefined'){ syncSet('error',"Couldn't reach the sync server (offline?)"); return; }
+  try{
+    if(!firebase.apps.length)firebase.initializeApp(FB_CFG);
+    try{ firebase.database.INTERNAL.forceWebSockets(); }catch(e){}
+    if(SYNC.ref)SYNC.ref.off();
+    SYNC.ref=firebase.database().ref(syncPath()); syncSet('connecting');
+    SYNC.ref.on('value',snap=>{
+      const v=snap.val();
+      if(v===null){ syncPushNow(); return; }               // empty cloud: this device seeds it
+      if(v.app!=='feast'){ syncSet('error','That code belongs to another app — pick a different one.'); SYNC.ref.off(); SYNC.ref=null; return; }
+      SYNC.resumeHold=null;
+      if(v.clientId===SYNC.clientId&&(v.updatedAt||0)<=SYNC.localStamp){ syncSet('synced'); return; }
+      if((v.updatedAt||0)>SYNC.localStamp)syncApply(v); else if((v.updatedAt||0)<SYNC.localStamp){ syncPushNow(); return; }
+      syncSet('synced');
+    },err=>syncSet('error',err.message));
+  }catch(e){ syncSet('error',e.message); }
+}
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden)SYNC.resumeHold=Date.now(); });
+// rolling cloud backups: one every 15 min of activity, keep the last 12
+function syncSnapshot(){
+  if(!SYNC.ref||Date.now()-SYNC.lastSnap<15*60000)return; SYNC.lastSnap=Date.now();
+  const ref=firebase.database().ref(syncPath()+'__snaps');
+  const f=F(); ref.push({at:Date.now(),summary:`${S.recipes.length} recipes · ${S.feasts.length} feast${S.feasts.length>1?'s':''} · ${f.name}`,data:fbEnc(JSON.parse(SYNC.lastJson))})
+    .then(()=>ref.orderByChild('at').once('value',sn=>{ const ks=[]; sn.forEach(c=>{ks.push(c.key);}); ks.slice(0,Math.max(0,ks.length-12)).forEach(k=>ref.child(k).remove()); })).catch(()=>{});
+}
+function syncListSnaps(){
+  const box=$('#snaps'); if(!box||!SYNC.ref)return; box.innerHTML='<div class="small muted">Loading…</div>';
+  firebase.database().ref(syncPath()+'__snaps').orderByChild('at').once('value',sn=>{ const l=[]; sn.forEach(c=>{const v=c.val(); l.push({k:c.key,at:v.at,summary:v.summary});}); l.reverse();
+    box.innerHTML=l.length?l.map(x=>`<div class="row" style="padding:6px 0;border-top:2px dashed var(--line)"><div class="grow small"><b>${esc(x.summary||'backup')}</b><div class="tiny muted">${new Date(x.at).toLocaleString()}</div></div><button class="btn xs gravy" onclick="syncRestore('${x.k}')">Restore</button></div>`).join(''):'<div class="small muted">No cloud backups yet — one is saved every 15 minutes while you make changes.</div>'; });
+}
+function syncRestore(k){ if(!confirm('Replace everything (on both phones) with this backup?'))return;
+  firebase.database().ref(syncPath()+'__snaps/'+k).once('value',sn=>{ const v=sn.val(); if(!v)return; const d=normalizeData(fbDec(v.data)); S.recipes=d.recipes; S.feasts=d.feasts; S.builtinSeen=d.builtinSeen; if(!S.feasts.find(f=>f.id===S.cur))S.cur=S.feasts[0].id; SYNC.lastJson=''; closeModal(); rerender(); syncPushNow(); }); }
+function genCode(){ const c='abcdefghjkmnpqrstuvwxyz23456789'; const a=new Uint32Array(20); crypto.getRandomValues(a); return Array.from(a,n=>c[n%c.length]).join(''); }
+function openSync(){
+  modal(`<div class="sh"><h2>☁️ Sync</h2><button class="btn sm ghost" onclick="closeModal()">Close</button></div>
+    <div class="banner ${SYNC.status==='synced'?'good':SYNC.status==='error'?'bad':'warn'}" id="sync-status">${syncStatusText()}</div>
+    <div class="small muted" style="margin-bottom:10px">Put the <b>same code</b> on each phone and everything — recipes, feasts, guests, the haul list — stays in step. Anyone with the code can see and edit, so keep it in the family.</div>
+    <div class="fld"><label>Sync code</label><input id="sy-code" value="${esc(SYNC.code)}" placeholder="tap New code, or paste one from the other phone" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+    <div class="row wrap" style="margin-bottom:12px">${SYNC.code?'':`<button class="btn sm butter" onclick="$('#sy-code').value=genCode()">✨ New code</button>`}
+      <button class="btn sm" onclick="syncConnect()">${SYNC.code?'Save':'Connect'}</button>
+      ${SYNC.code?`<button class="btn sm ghost" onclick="navigator.clipboard&&navigator.clipboard.writeText(SYNC.code).then(()=>alert('Copied — text it to the other phone.'))">📋 Copy code</button><button class="btn sm ghost" onclick="syncDisconnect()">Disconnect</button>`:''}</div>
+    ${SYNC.code?'':`<div class="small muted" style="margin-bottom:12px">First phone: tap <b>New code</b> then <b>Connect</b>. Second phone: paste that code and <b>Connect</b> — it will load what's in the cloud.</div>`}
+    ${SYNC.code?`<div class="card flat"><div class="row"><b class="grow">🛟 Cloud backups</b><button class="btn xs ghost" onclick="syncListSnaps()">Show</button></div><div id="snaps" style="margin-top:6px"></div></div>`:''}`);
+}
+function syncConnect(){
+  const c=($('#sy-code').value||'').trim().toLowerCase().replace(/[^a-z0-9_-]/g,''); if(c.length<8){ alert('Use the ✨ New code button (or a code at least 8 characters long).'); return; }
+  if(c!==SYNC.code){ SYNC.code=c; localStorage.setItem('feast_sync_code',c); SYNC.localStamp=0; localStorage.setItem('feast_sync_stamp','0'); SYNC.lastJson=''; }
+  syncInit(); openSync();
+}
+function syncDisconnect(){ if(!confirm('Stop syncing this phone? Your data stays here.'))return; if(SYNC.ref)SYNC.ref.off(); SYNC.ref=null; SYNC.code=''; localStorage.removeItem('feast_sync_code'); syncSet('off'); openSync(); }
+
 /* ---------- shell ---------- */
 const TABS=[['plan','📋','Plan'],['timeline','🗓️','Timeline'],['recipes','📖','Recipes'],['store','🛒','Haul'],['cook','🔥','Go Time']];
 function countdownHTML(){ const f=F(), serve=parseLocal(f.serveAt), left=serve-Date.now();
@@ -777,13 +881,16 @@ function render(){
   $('#app').innerHTML=`
     <header class="hdr">
       <div class="top"><div class="t"><h1>${esc(f.name)}</h1><div class="sub">🍽️ ${fmtShortDay(serve)} · ${fmtTime(serve)} · ${headcount(f)} mouths</div></div>
+      <button onclick="openSync()" aria-label="Sync" style="position:relative;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.12);font-size:18px;flex:none">☁️<span id="syncdot" style="position:absolute;right:3px;bottom:3px;width:11px;height:11px;border-radius:50%;border:2px solid var(--gravy);background:${syncColor()}"></span></button>
       <div class="cd" id="cdown">${countdownHTML()}</div></div>
       <nav class="tabs">${TABS.map(([k,i,l])=>`<button class="${tab===k||(k==='recipes'&&tab.startsWith('recipe:'))?'on':''}" onclick="go('${k}')"><span style="font-size:19px">${i}</span>${l}</button>`).join('')}</nav>
     </header>
     <main>${view}</main>`;
 }
 function go(t){ S.ui.tab=t; save(); render(); window.scrollTo(0,0); }
-function rerender(){ save(); render(); }
+function isEditing(){ const a=document.activeElement; return !!(a&&a.closest&&a.closest('#app')&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&!/checkbox|radio|file|button/.test(a.type)))); }
+function rerender(){ save(); if(isEditing()){ S._dirty=true; return; } render(); }
+document.addEventListener('focusout',()=>setTimeout(()=>{ if(S._dirty&&!isEditing()){ S._dirty=false; render(); } },150));
 
 /* ---------- PLAN ---------- */
 /* ---------- store-bought (quantity) items ---------- */
@@ -799,10 +906,11 @@ function bumpQty(rid,d){ const f=F(), r=R(rid), cur=qtyOf(f,rid); setQty(rid, cu
 function unitLabel(r,q){ return plural(r.yieldUnit||'each',q)||(q===1?'':''); }
 function storeBoughtHTML(f){
   const simp=S.recipes.filter(r=>r.simple).sort((a,b)=>tagIdx(tagOf(a))-tagIdx(tagOf(b))||a.name.localeCompare(b.name));
-  const groups={}; for(const r of simp)(groups[tagOf(r)]=groups[tagOf(r)]||[]).push(r);
-  const n=simp.filter(r=>qtyOf(f,r.id)>0).length;
-  return `<div class="sec-h"><h2>Store-bought & drinks</h2><span class="pill" style="font-size:14px">${n} on the list</span></div>
-  <div class="card"><div class="small muted" style="margin-bottom:4px">Tap ＋ to put it on the haul list.</div>
+  const n=simp.filter(r=>qtyOf(f,r.id)>0).length, showAll=!!S.ui.allBought||n===0;
+  const groups={}; for(const r of simp){ if(!showAll&&!qtyOf(f,r.id))continue; (groups[tagOf(r)]=groups[tagOf(r)]||[]).push(r); }
+  if(isCol('bought'))return secHdr('bought','Store-bought & drinks',`${n} on the list`);
+  return `${secHdr('bought','Store-bought & drinks',`${n} on the list`)}
+  <div class="card">${showAll?`<div class="small muted" style="margin-bottom:4px">Tap ＋ to put it on the haul list.</div>`:""}
   ${[...TAGS.map(t=>t[0]),'other'].filter(t=>groups[t]).map(t=>{const T=TAGS.find(x=>x[0]===t)||['other','🛒','Other'];
     return `<div class="aisle" style="margin-top:12px">${T[1]} ${T[2]}</div>${groups[t].map(r=>{ const q=qtyOf(f,r.id), m=f.menu.find(x=>x.recipeId===r.id);
       return `<div class="mi" style="padding:8px 0"><div class="row"><span style="font-size:22px">${esc(r.emoji||'🛒')}</span><div class="grow" style="${q?'font-weight:800':'color:var(--mute);font-weight:600'};cursor:pointer" onclick="go('recipe:${r.id}')">${esc(r.name)}</div>
@@ -811,6 +919,7 @@ function storeBoughtHTML(f){
         <button class="x" style="background:var(--butter)" onclick="bumpQty('${r.id}',1)">＋</button><span class="small muted" style="width:58px">${esc(plural(r.yieldUnit||'',q||2)||'')}</span></div>
         ${r.pickup&&q?`<div class="row wrap" style="margin-top:8px;padding-left:34px"><span class="small muted">🚗 Pick up</span><input type="datetime-local" style="flex:1;min-width:180px;padding:5px 8px" value="${esc(m.pickup||'')}" onchange="pickupSet('${m.id}',this.value)"></div>
           <div style="padding-left:34px;margin-top:6px"><input style="padding:5px 8px" placeholder="Where / order # (optional)" value="${esc(m.pickupNote||'')}" onchange="pickupNote('${m.id}',this.value)"></div>`:''}</div>`; }).join('')}`; }).join('')}
+  ${n?`<button class="btn sm ghost" style="margin-top:12px" onclick="S.ui.allBought=!S.ui.allBought;save();render()">${showAll?'Hide the ones we\'re not getting':`＋ Show all ${simp.length} store-bought items`}</button>`:''}
   <div class="row wrap" style="margin-top:12px"><button class="btn sm" onclick="writeIn('drink')">＋ Write in a drink</button><button class="btn sm ghost" onclick="writeIn('')">＋ Write in something else</button></div></div>`;
 }
 function pickupSet(mid,v){ const m=F().menu.find(x=>x.id===mid); if(m){m.pickup=v;rerender();} }
@@ -837,21 +946,26 @@ function pickups(f){
 }
 function pickupRow(p){ return `<div class="step arr"><div class="tm">${fmtTime(p.at)}</div><div class="bd"><div class="nm">🚗 Pick up the ${esc(p.r.name)}</div><div class="dn">${esc(qtyText(p.m.batch,p.r.yieldUnit))}${p.m.pickupNote?' · '+esc(p.m.pickupNote):''}</div></div></div>`; }
 
+function secHdr(key,title,pill){ const c=!!(S.ui.col||{})[key];
+  return `<div class="sec-h" style="cursor:pointer;user-select:none" onclick="togSec('${key}')"><h2>${title}</h2>${pill?`<span class="pill" style="font-size:14px">${pill}</span>`:''}<span style="font-size:18px;color:var(--gravy);transition:transform .15s;display:inline-block;transform:rotate(${c?-90:0}deg)">▾</span></div>`; }
+const isCol=k=>!!(S.ui.col||{})[k];
+function togSec(k){ S.ui.col=S.ui.col||{}; S.ui.col[k]=!S.ui.col[k]; save(); render(); }
 function viewPlan(){
   const f=F(), serve=parseLocal(f.serveAt), hc=headcount(f), D=dishCtx(f).filter(d=>!(d.r&&d.r.simple));
   const others=f.guests.filter(g=>!g.host);
   return `
-  <div class="card hero-plan">
+  ${secHdr('when','The when',isCol('when')?`${fmtShortDay(serve)} · ${fmtTime(serve)}`:'')}
+  ${isCol('when')?'':`<div class="card hero-plan">
     <div class="row wrap" style="margin-bottom:10px"><select style="flex:1;min-width:150px;font-weight:800" onchange="S.cur=this.value;rerender()">${S.feasts.map(x=>`<option value="${x.id}" ${x.id===f.id?'selected':''}>${esc(x.name)} — ${fmtShortDay(parseLocal(x.serveAt))}</option>`).join('')}</select>
       <button class="btn xs butter" onclick="addFeast()">＋ New</button><button class="btn xs ghost" onclick="dupFeast()">⧉ Copy</button>${S.feasts.length>1?`<button class="btn xs ghost" onclick="delFeast()">🗑</button>`:''}</div>
     <div class="fld"><label>What are we calling this feast?</label><input value="${esc(f.name)}" onchange="F().name=this.value.trim()||'Feast';rerender()"></div>
     <div class="f2"><div class="fld"><label>Food hits the table</label><input type="datetime-local" value="${esc(f.serveAt)}" onchange="if(this.value){F().serveAt=this.value;rerender()}"></div>
       <div class="fld"><label>Ovens</label><select onchange="F().ovens=Number(this.value);rerender()">${[1,2,3].map(n=>`<option ${f.ovens==n?'selected':''}>${n}</option>`).join('')}</select></div></div>
     <div class="big">${fmtDay(serve)}<br>${fmtTime(serve)}</div>
-  </div>
+  </div>`}
 
-  <div class="sec-h"><h2>Who's coming</h2><span class="pill" style="font-size:14px">${hc} mouth${hc===1?'':'s'}</span></div>
-  <div class="card">
+  ${secHdr('guests',"Who's coming",`${hc} mouth${hc===1?'':'s'}`)}
+  ${isCol('guests')?'':`<div class="card">
     ${f.guests.map((g,ix)=>`<div class="guest">
       <div class="av" style="background:${AV_COLORS[ix%AV_COLORS.length]}">${esc((g.name||'?').trim().charAt(0).toUpperCase()||'?')}</div>
       <div class="gb"><input value="${esc(g.name)}" placeholder="Name or family" onchange="F().guests[${ix}].name=this.value;rerender()">
@@ -861,19 +975,28 @@ function viewPlan(){
     ${others.length?'':`<div class="empty" style="padding:14px"><div class="big">🍗</div>Nobody else coming? More for you.</div>`}
     <div class="row wrap" style="margin-top:12px"><button class="btn sm" onclick="addGuest()">＋ Add guest</button>
       ${others.length?`<span class="grow"></span><span class="small muted">Everyone arrives at</span><input id="allarr" type="time" style="width:120px" value="${toTime(serve-HR)}"><button class="btn sm gravy" onclick="setAllArrive()">Apply to all</button>`:''}</div>
-  </div>
+  </div>`}
 
-  <div class="sec-h"><h2>On the menu</h2><span class="pill" style="font-size:14px">${D.length} dish${D.length===1?'':'es'}</span></div>
-  <div class="card">
+  ${secHdr('menu','On the menu',`${D.length} dish${D.length===1?'':'es'}`)}
+  ${isCol('menu')?'':`<div class="card">
     ${D.length?(()=>{ const g={}; for(const d of D){const t=d.r?tagOf(d.r):'other'; (g[t]=g[t]||[]).push(d);} return [...TAGS.map(t=>t[0]),'other'].filter(t=>g[t]).map(t=>{const T=TAGS.find(x=>x[0]===t)||['other','🎁','Other'];return `<div class="aisle" style="margin-top:10px">${T[1]} ${T[2]}</div>${g[t].map(menuItemHTML).join('')}`;}).join(''); })():`<div class="empty"><div class="big">🍽️</div>The table is tragically empty.<br>Add something buttery.</div>`}
     <div class="row wrap" style="margin-top:12px"><button class="btn sm" onclick="openPicker()">＋ From our recipes</button><button class="btn sm ghost" onclick="addBrought()">🎁 A guest is bringing…</button></div>
-  </div>
+  </div>`}
   ${storeBoughtHTML(f)}
   ${damageReport(f)}
   <div class="ver">Build ${FEAST_BUILD} · <a href="#" onclick="openBackup();return false">Backup</a></div>`;
 }
 function menuItemHTML(D){
   const f=F(), m=D.m, mi=f.menu.indexOf(m);
+  const open=!!(S.ui.openMi||{})[m.id] || (D.brought&&!m.recipeId&&!m.name);
+  if(!open){
+    const r=D.r, serveT=parseLocal(f.serveAt);
+    const how=[];
+    if(D.brought){ how.push(`🎁 ${esc(D.guest?D.guest.name||'Guest':'Guest')} brings it`); if(m.buffer)how.push(`${esc(m.buffer.label||'heat-up')} ${m.buffer.min} min${m.buffer.kind==='oven'?' @ '+m.buffer.temp+'°':''}`); }
+    else { how.push(`${fracStr(D.batch)}× · makes ${yieldText(r,D.batch)}`); if(m.readyAt)how.push(`done ${fmtTime(parseLocal(dayKey(serveT)+'T'+m.readyAt))}`); if(r.ovenSolo)how.push('🔒 oven hog'); }
+    return `<div class="mi"><div class="row"><span style="font-size:26px">${esc(D.emoji)}</span><div class="grow" style="cursor:pointer" onclick="${r?`go('recipe:${r.id}')`:`togMi('${m.id}')`}"><div class="nm">${esc(D.name)}</div><div class="small muted">${how.join(' · ')}</div></div>
+      <button class="x" style="width:auto;padding:0 10px;border-radius:999px;font-size:13px" onclick="togMi('${m.id}')">✏️</button></div></div>`;
+  }
   const who=`<select style="width:auto;font-weight:700;padding:5px 8px" onchange="setMaker(${mi},this.value)"><option value="">🏠 We're making it</option>${f.guests.filter(g=>!g.host).map(g=>`<option value="${g.id}" ${m.broughtBy===g.id?'selected':''}>🎁 ${esc(g.name||'Guest')} brings it</option>`).join('')}</select>`;
   if(D.brought){
     const b=m.buffer||{kind:'none'};
@@ -882,6 +1005,7 @@ function menuItemHTML(D){
       <div class="small muted" style="margin:8px 0 4px">Skips our timeline. Any heat-up or prep once it's here?</div>
       <div class="row wrap"><select style="width:auto" onchange="setBuf(${mi},'kind',this.value)">${[['none','Nope — straight to the table'],['oven','Reheat in the oven'],['stove','Warm on the stove'],['rest','Plate / set out'],['other','Other prep']].map(([v,l])=>`<option value="${v}" ${(m.buffer?b.kind:'none')===v?'selected':''}>${l}</option>`).join('')}</select>
       ${m.buffer?`<input inputmode="numeric" style="width:72px" value="${esc(b.min)}" onchange="setBuf(${mi},'min',parseInt(this.value)||0)"><span class="small">min</span>${b.kind==='oven'?`<span class="small">at</span><input inputmode="numeric" style="width:72px" value="${esc(b.temp||350)}" onchange="setBuf(${mi},'temp',parseInt(this.value)||0)"><span class="small">°F</span>`:''}`:''}</div>
+      <div class="row" style="margin-top:8px"><span class="grow"></span><button class="btn xs gravy" onclick="togMi('${m.id}')">✓ Done</button></div>
       ${D.guest&&D.guest.arrive?`<div class="small muted" style="margin-top:6px">🚪 ${esc(D.guest.name)} arrives ${fmtTime(parseLocal(dayKey(parseLocal(f.serveAt))+'T'+D.guest.arrive))}</div>`:D.guest?`<div class="small" style="margin-top:6px;color:var(--warn)">⏰ Set ${esc(D.guest.name)}'s arrival time above</div>`:''}
     </div>`;
   }
@@ -890,8 +1014,10 @@ function menuItemHTML(D){
     <div class="row wrap" style="margin-top:8px"><div class="seg sm" style="flex:1;min-width:200px">${BATCHES.map(b=>`<button class="${D.batch===b?'on':''}" onclick="F().menu[${mi}].batch=${b};rerender()">${fracStr(b)}×</button>`).join('')}</div>${who}</div>
     <div class="row wrap" style="margin-top:8px"><span class="small muted">⏰ Done cooking</span><select style="width:auto;padding:5px 8px" onchange="setReadyMode(${mi},this.value)"><option value="" ${m.readyAt||m._customReady?'':'selected'}>right at feast time</option><option value="custom" ${m.readyAt||m._customReady?'selected':''}>at a different time…</option></select>
       ${m.readyAt||m._customReady?`<input type="time" style="width:130px;padding:5px 8px" value="${esc(m.readyAt||'')}" onchange="F().menu[${mi}].readyAt=this.value;rerender()">`:''}</div>
-    ${m.readyAt?`<div class="tiny muted" style="margin-top:4px">Its timeline counts back from ${fmtTime(parseLocal(dayKey(parseLocal(f.serveAt))+'T'+m.readyAt))} instead of ${fmtTime(parseLocal(f.serveAt))} — handy for breakfast items or things that come out early.</div>`:''}</div>`;
+    ${m.readyAt?`<div class="tiny muted" style="margin-top:4px">Its timeline counts back from ${fmtTime(parseLocal(dayKey(parseLocal(f.serveAt))+'T'+m.readyAt))} instead of ${fmtTime(parseLocal(f.serveAt))} — handy for breakfast items or things that come out early.</div>`:''}
+    <div class="row" style="margin-top:8px"><span class="grow"></span><button class="btn xs gravy" onclick="togMi('${m.id}')">✓ Done</button></div></div>`;
 }
+function togMi(id){ S.ui.openMi=S.ui.openMi||{}; S.ui.openMi[id]=!S.ui.openMi[id]; save(); render(); }
 function setReadyMode(mi,v){ const m=F().menu[mi]; if(v){ m._customReady=true; } else { m._customReady=false; m.readyAt=''; } rerender(); }
 function setMaker(mi,gid){ const m=F().menu[mi]; m.broughtBy=gid; if(gid&&!m.buffer&&m.recipeId){ const r=R(m.recipeId); const ov=r&&r.steps.find(s=>s.kind==='oven'); m.buffer=ov?{kind:'oven',min:20,temp:ov.temp||350,label:'Reheat'}:null; } rerender(); }
 function setBuf(mi,k,v){ const m=F().menu[mi];
@@ -901,7 +1027,7 @@ function addGuest(){ const f=F(); f.guests.push({id:uid(),name:'',count:1,arrive
 function delGuest(ix){ const f=F(), g=f.guests[ix]; if(g.name&&!confirm(`Uninvite ${g.name}?`))return; f.menu.forEach(m=>{if(m.broughtBy===g.id)m.broughtBy='';}); f.guests.splice(ix,1); rerender(); }
 function setAllArrive(){ const v=$('#allarr').value; if(!v)return; F().guests.forEach(g=>{if(!g.host)g.arrive=v;}); rerender(); }
 function delMenu(mi){ F().menu.splice(mi,1); rerender(); }
-function addBrought(){ const f=F(); const g=f.guests.find(x=>!x.host); f.menu.push({id:'m-'+uid(),recipeId:'',batch:1,broughtBy:g?g.id:'',buffer:null,name:'',emoji:'🎁'}); if(!g)alert('Add the guest first so you can assign it to them — I added the dish for now.'); rerender(); }
+function addBrought(){ const f=F(); const g=f.guests.find(x=>!x.host); const nm={id:'m-'+uid(),recipeId:'',batch:1,broughtBy:g?g.id:'',buffer:null,name:'',emoji:'🎁'}; f.menu.push(nm); S.ui.openMi=S.ui.openMi||{}; S.ui.openMi[nm.id]=true; if(!g)alert('Add the guest first so you can assign it to them — I added the dish for now.'); rerender(); }
 function openPicker(){
   const f=F(); const on=new Set(f.menu.map(m=>m.recipeId));
   window._pick=new Set();
@@ -926,7 +1052,8 @@ function damageReport(f){
   if(!dairy&&!tot.potato&&!tot.meat)return '';
   const lb=oz=>fracStr(Math.round(oz/16*4)/4)+' lb';
   const rating=per<3?'🥗 Light lunch. Are you even trying?':per<6?'👖 Respectable. Belts stay on.':per<10?'🪢 Loosen the belt one notch.':'🩳 Elastic waistbands mandatory.';
-  return `<div class="sec-h"><h2>🧈 Damage report</h2></div><div class="card">
+  if(isCol('damage'))return secHdr('damage','🧈 Damage report',rating.split(' ')[0]);
+  return `${secHdr('damage','🧈 Damage report','')}<div class="card">
     <div class="stats">
       ${tot.cheese?`<div class="stat"><b>${lb(tot.cheese)}</b><span>🧀 cheese · ${Math.round(tot.cheese/hc*10)/10} oz each</span></div>`:''}
       ${tot.cream?`<div class="stat"><b>${fracStr(Math.round(tot.cream/8*4)/4)} cups</b><span>🥛 heavy cream</span></div>`:''}
@@ -1280,7 +1407,7 @@ function guessSection(n){ n=n.toLowerCase();
   return 'Pantry'; }
 
 /* ---------- boot ---------- */
-save(); render();
+save(); render(); syncInit();
 setInterval(()=>{ const c=$('#cdown'); if(c)c.innerHTML=countdownHTML();
   const busy=$('.modal')||(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName));
   if(S.ui.tab==='cook'&&!busy)render(); },30000);
