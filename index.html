@@ -229,7 +229,7 @@ ol.dir li{margin:0 0 10px}
 <div id="app"></div>
 <div id="modal-root"></div>
 <script>
-const FEAST_BUILD='2026-12-21-V8-NEW-MAC';
+const FEAST_BUILD='2026-12-21-V9-FIXES';
 const LS_KEY='feast_tracker_v2', LS_V1='feast_tracker_v1';
 
 /* ---------- helpers ---------- */
@@ -714,10 +714,10 @@ function arrivals(f){
 function schedule(f){
   f=f||F();
   const serve=parseLocal(f.serveAt);
-  const items=[], issues=[];
+  const items=[], issues=[], readyOf={}; const ign=f.ignored||{}; let ignoredN=0;
   const serveDay=new Date(serve); serveDay.setHours(0,0,0,0);
   for(const D of dishCtx(f)){
-    const ready=D.m.readyAt?parseLocal(dayKey(serve)+'T'+D.m.readyAt):serve-D.readyOffset*MIN;
+    const ready=D.m.readyAt?parseLocal(dayKey(serve)+'T'+D.m.readyAt):serve-D.readyOffset*MIN; readyOf[D.id]=ready;
     if(D.brought){
       const b=D.m.buffer;
       const arr=D.guest&&D.guest.arrive?parseLocal(dayKey(serve)+'T'+D.guest.arrive):null;
@@ -755,18 +755,26 @@ function schedule(f){
     }
     items.push(...placed);
   }
-  // oven brawls
-  const ovens=1;
+  // oven brawls — each comes with one-tap fixes
   const ov=items.filter(i=>i.step.kind==='oven'||i.step.kind==='preheat');
+  const win={}; for(const i of ov){ const w=win[i.D.id]=win[i.D.id]||{start:i.start,end:i.end}; w.start=Math.min(w.start,i.start); w.end=Math.max(w.end,i.end); }
+  const dayStart=new Date(serve); dayStart.setHours(0,0,0,0);
+  const firstFix=(X,Y)=>{ // move X's whole schedule earlier so its oven time ends when Y's begins
+    const shift=win[X.id].end-win[Y.id].start; if(shift<=0)return null;
+    const nr=Math.floor((readyOf[X.id]-shift)/(5*MIN))*5*MIN; if(nr-(readyOf[X.id]-win[X.id].start)<dayStart.getTime()+5*HR)return null;
+    return {label:`⏪ ${esc(X.name.length>28?X.name.split(' ').slice(0,3).join(' ')+'…':X.name)} first <span style="font-weight:600">(done ${fmtTime(nr)})</span>`,fn:`setReadyAt('${X.m.id}','${toTime(nr)}')`};
+  };
   const seen=new Set();
   for(let a=0;a<ov.length;a++)for(let b=a+1;b<ov.length;b++){
     const A=ov[a],B=ov[b]; if(A.D===B.D||!(A.start<B.end&&B.start<A.end))continue;
-    let why='';
-    if(A.D.ovenSolo||B.D.ovenSolo){ if(ovens>1)continue; const solo=A.D.ovenSolo?A.D:B.D; const other=solo===A.D?B.D:A.D; why=`${esc(solo.name)} refuses to share the oven with ${esc(other.name)}`; }
-    else if(Number(A.step.temp)&&Number(B.step.temp)&&Number(A.step.temp)!==Number(B.step.temp)){ if(ovens>1)continue; why=`${esc(A.D.name)} wants ${A.step.temp}°, ${esc(B.D.name)} wants ${B.step.temp}°`; }
+    let why='',type='';
+    if(A.D.ovenSolo||B.D.ovenSolo){ const solo=A.D.ovenSolo?A.D:B.D; const other=solo===A.D?B.D:A.D; type='hog'; why=`${esc(solo.name)} refuses to share the oven with ${esc(other.name)}.`; }
+    else if(Number(A.step.temp)&&Number(B.step.temp)&&Number(A.step.temp)!==Number(B.step.temp)){ type='temp'; why=`${esc(A.D.name)} wants ${A.step.temp}°, ${esc(B.D.name)} wants ${B.step.temp}°.`; }
     else continue;
-    const pk=[A.D.id,B.D.id].sort().join('~')+why; if(seen.has(pk))continue; seen.add(pk);
-    issues.push({lvl:'bad',msg:`<b>🔥 Oven brawl, ${fmtTime(Math.max(A.start,B.start))}–${fmtTime(Math.min(A.end,B.end))}</b>${why}. Move one earlier and reheat, change its heat-up, or bump the serve time.`});
+    const ik='ov:'+[A.D.id,B.D.id].sort().join('~')+':'+type; if(seen.has(ik))continue; seen.add(ik);
+    if(ign[ik]){ ignoredN++; continue; }
+    const actions=[firstFix(A.D,B.D),firstFix(B.D,A.D)].filter(Boolean);
+    issues.push({lvl:'bad',msg:`<b>🔥 Oven brawl, ${fmtTime(Math.max(A.start,B.start))}–${fmtTime(Math.min(A.end,B.end))}</b>${why}`,actions,ignoreKey:ik});
   }
   for(const [kind,label] of [['pressure','🍲 Instant Pot fight'],['slow','🫕 Crock pot fight']]){
     const ap=items.filter(i=>i.step.kind===kind); const as=new Set();
@@ -781,12 +789,13 @@ function schedule(f){
     handIssues.push({t:Math.max(A.start,B.start),a:A.step.name,b:B.step.name});
   }
   handIssues.sort((x,y)=>x.t-y.t);
-  if(handIssues.length===1){const h=handIssues[0]; issues.push({lvl:'warn',msg:`<b>🙌 Need more hands at ${fmtTime(h.t)}</b>“${esc(h.a)}” and “${esc(h.b)}” overlap. Fine if two of you are cooking.`});}
-  else if(handIssues.length>1) issues.push({lvl:'warn',msg:`<b>🙌 Two-cook moments (${handIssues.length})</b>Fine if two of you are cooking, otherwise someone's juggling:<details style="margin-top:4px"><summary>See them</summary>${handIssues.map(h=>`<div style="margin-top:4px">${fmtTime(h.t)} · ${esc(h.a)} + ${esc(h.b)}</div>`).join('')}</details>`});
+  if(handIssues.length&&ign.hands){ ignoredN++; handIssues.length=0; }
+  if(handIssues.length===1){const h=handIssues[0]; issues.push({lvl:'warn',ignoreKey:'hands',msg:`<b>🙌 Need more hands at ${fmtTime(h.t)}</b>“${esc(h.a)}” and “${esc(h.b)}” overlap. Fine if two of you are cooking.`});}
+  else if(handIssues.length>1) issues.push({lvl:'warn',ignoreKey:'hands',msg:`<b>🙌 Two-cook moments (${handIssues.length})</b>Fine if two of you are cooking, otherwise someone's juggling:<details style="margin-top:4px"><summary>See them</summary>${handIssues.map(h=>`<div style="margin-top:4px">${fmtTime(h.t)} · ${esc(h.a)} + ${esc(h.b)}</div>`).join('')}</details>`});
   for(const p of pickups(f)){ if(p.at>serve)issues.push({lvl:'bad',msg:`<b>🚗 The ${esc(p.r.name)} pickup is after dinner</b>Pickup is set for ${fmtShortDay(p.at)} ${fmtTime(p.at)}.`}); }
   for(const D of dishCtx(f)){ if(D.r&&D.r.pickup&&!D.m.pickup)issues.push({lvl:'warn',msg:`<b>🚗 When are we picking up the ${esc(D.name)}?</b>Set the pickup day and time on the Plan tab.`}); }
   items.sort((x,y)=>x.start-y.start||x.end-y.end);
-  return {serve,items,issues};
+  return {serve,items,issues,ignoredN};
 }
 
 /* ---------- cloud sync (same Firebase project as Heath / Skipper) ---------- */
@@ -803,7 +812,7 @@ const obj=x=>(x&&typeof x==='object'&&!Array.isArray(x))?x:{};
 function normalizeData(d){
   d.recipes=arr(d.recipes).map(r=>Object.assign(r,{ingredients:arr(r.ingredients),steps:arr(r.steps),directions:arr(r.directions),tags:arr(r.tags)}));
   d.feasts=arr(d.feasts).map(f=>{ f.menu=arr(f.menu); f.guests=arr(f.guests); f.overrides=obj(f.overrides); f.done=obj(f.done);
-    f.store=obj(f.store); f.store.got=obj(f.store.got); f.store.qty=obj(f.store.qty); f.store.where=obj(f.store.where); f.store.hidden=obj(f.store.hidden); f.store.extras=arr(f.store.extras); return f; });
+    f.store=obj(f.store); f.store.got=obj(f.store.got); f.store.qty=obj(f.store.qty); f.store.where=obj(f.store.where); f.store.hidden=obj(f.store.hidden); f.ignored=obj(f.ignored); f.store.extras=arr(f.store.extras); return f; });
   d.builtinSeen=obj(d.builtinSeen); return d;
 }
 function syncSet(st,msg){ SYNC.status=st; SYNC.msg=msg||''; const d=$('#syncdot'); if(d)d.style.background=syncColor(); if($('#sync-status'))$('#sync-status').innerHTML=syncStatusText(); }
@@ -1183,11 +1192,18 @@ function stepRow(it){
     <button class="ck ${done?'on':''}" onclick="toggleDone('${jsq(it.key)}')" aria-label="Mark done">${done?'✓':''}</button></div>`;
 }
 function arrivalRow(a){ return `<div class="step arr"><div class="tm">${fmtTime(a.at)}</div><div class="bd"><div class="nm">🚪 ${esc(a.g.name||'Guest')} ${a.g.count>1?`+ ${a.g.count-1}`:''} arrive${a.g.count>1?'':'s'}</div>${F().menu.filter(m=>m.broughtBy===a.g.id).map(m=>{const D=dishCtx(F()).find(d=>d.m===m);return D?`<div class="dn">🎁 bringing ${esc(D.name)}</div>`:'';}).join('')}</div></div>`; }
-function issuesHTML(issues,f){
+function issuesHTML(issues,f,ignoredN){
   if(!f.menu.length)return '';
-  if(!issues.length)return `<div class="banner good"><b>✅ Smooth as gravy</b>No oven fights, nothing late. ${fmtTime(parseLocal(f.serveAt))} is a go.</div>`;
-  return issues.map(i=>`<div class="banner ${i.lvl}">${i.msg}${i.key?`<div style="margin-top:6px"><button class="btn xs ghost" onclick="openWhen('${jsq(i.key)}')">Fix the time</button></div>`:''}</div>`).join('');
+  const ig=ignoredN?`<div class="small muted" style="margin:-4px 4px 12px">🙈 ${ignoredN} conflict${ignoredN>1?'s':''} ignored · <a href="#" onclick="F().ignored={};rerender();return false">show again</a></div>`:'';
+  if(!issues.length)return `<div class="banner good"><b>✅ Smooth as gravy</b>No oven fights, nothing late. ${fmtTime(parseLocal(f.serveAt))} is a go.</div>`+ig;
+  return issues.map(i=>`<div class="banner ${i.lvl}">${i.msg}
+    ${(i.actions&&i.actions.length)||i.key||i.ignoreKey?`<div class="row wrap" style="margin-top:8px;gap:6px">
+      ${(i.actions||[]).map(a=>`<button class="btn xs butter" onclick="${a.fn}">${a.label}</button>`).join('')}
+      ${i.key?`<button class="btn xs ghost" onclick="openWhen('${jsq(i.key)}')">📅 Fix the time</button>`:''}
+      ${i.ignoreKey?`<button class="btn xs ghost" onclick="ignoreIssue('${jsq(i.ignoreKey)}')">🙈 Ignore</button>`:''}</div>${i.actions&&i.actions.length?`<div class="tiny" style="margin-top:6px;opacity:.8">“First” pulls that dish's whole schedule earlier so it's out of the oven in time; keep it warm (foil + a towel) until dinner.</div>`:''}`:''}</div>`).join('')+ig;
 }
+function ignoreIssue(k){ const f=F(); f.ignored=f.ignored||{}; f.ignored[k]=true; rerender(); }
+function setReadyAt(mid,t){ const m=F().menu.find(x=>x.id===mid); if(!m)return; m.readyAt=t; m._customReady=true; rerender(); }
 function ganttHTML(items,f,dayStart,isServe){
   const serve=parseLocal(f.serveAt);
   const its=items.filter(i=>i.start<dayStart+DAY&&i.end>dayStart);
@@ -1214,14 +1230,14 @@ const LEGEND=`<div class="legend"><span><i style="background:var(--butter)"></i>
 function viewTimeline(){
   const f=F();
   if(!f.menu.length&&false)return `<div class="empty"><div class="big">🗓️</div>Nothing to schedule yet.<br><br><button class="btn" onclick="go('plan')">Plan the menu</button></div>`;
-  const {serve,items,issues}=schedule(f);
+  const {serve,items,issues,ignoredN}=schedule(f);
   const arr=arrivals(f);
   const groups={}; for(const it of items)(groups[dayKey(it.start)]=groups[dayKey(it.start)]||[]).push(it);
   if(!groups[dayKey(serve)])groups[dayKey(serve)]=[];
   const pk=pickups(f); for(const p of pk)if(!groups[dayKey(p.at)])groups[dayKey(p.at)]=[];
   const keys=Object.keys(groups).sort();
   const dayOf=items.filter(i=>!i.ahead&&dayKey(i.start)===dayKey(serve));
-  return `${issuesHTML(issues,f)}
+  return `${issuesHTML(issues,f,ignoredN)}
     ${dayOf.length?`<div class="card flat small" style="background:var(--butterlt)">⏰ Feast-day alarm: <b>${fmtTime(Math.min(...dayOf.map(i=>i.start)))}</b> · oven busy ${(()=>{const o=dayOf.filter(i=>i.step.kind==='oven'||i.step.kind==='preheat'); return o.length?`${fmtTime(Math.min(...o.map(i=>i.start)))}–${fmtTime(Math.max(...o.map(i=>i.end)))}`:'—';})()}</div>`:''}
     ${keys.map(k=>{ const d0=parseLocal(k+'T00:00'), isServe=k===dayKey(serve);
       const list=[...groups[k].map(it=>({t:it.start,h:stepRow(it)})),...(isServe?arr.map(a=>({t:a.at,h:arrivalRow(a)})):[]),...pk.filter(p=>dayKey(p.at)===k).map(p=>({t:p.at,h:pickupRow(p)}))].sort((a,b)=>a.t-b.t);
