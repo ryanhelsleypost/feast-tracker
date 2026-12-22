@@ -229,7 +229,7 @@ ol.dir li{margin:0 0 10px}
 <div id="app"></div>
 <div id="modal-root"></div>
 <script>
-const FEAST_BUILD='2026-12-21-V11-ONEGO';
+const FEAST_BUILD='2026-12-21-V11-MERGE';
 const LS_KEY='feast_tracker_v2', LS_V1='feast_tracker_v1';
 
 /* ---------- helpers ---------- */
@@ -934,20 +934,47 @@ function syncPushNow(){
   SYNC.ref.set({app:'feast',updatedAt:SYNC.localStamp,clientId:SYNC.clientId,data:fbEnc(JSON.parse(SYNC.lastJson))})
     .then(()=>{ syncSet('synced'); syncSnapshot(); }).catch(e=>syncSet('error',e.message));
 }
+/* Three-way merge so two phones (or a tap made a split second before a cloud update lands) don't erase each other.
+   base = what we last synced, local = this phone now, remote = what just arrived.
+   Anything this phone changed since the last sync wins for that spot; everything else takes the cloud's version.
+   Lists of things with ids (feasts, recipes, menu items, guests, ingredients, steps) merge item by item. */
+const _canon=v=>{ if(v==null)return undefined; if(Array.isArray(v))return v.map(_canon); if(typeof v==='object'){ const o={}; for(const k of Object.keys(v).sort()){ const c=_canon(v[k]); if(c!==undefined)o[k]=c; } return o; } return v; };
+const _same=(a,b)=>JSON.stringify(_canon(a))===JSON.stringify(_canon(b));
+const _isObj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+const _idList=a=>Array.isArray(a)&&a.length>0&&a.every(x=>_isObj(x)&&x.id!=null);
+function merge3(base,local,remote){
+  if(_same(local,base))return remote;
+  if(_same(remote,base)||_same(remote,local))return local;
+  if(_isObj(local)&&_isObj(remote)){ const b=_isObj(base)?base:{}, out={};
+    for(const k of new Set([...Object.keys(local),...Object.keys(remote)])){ const m=merge3(b[k],local[k],remote[k]); if(m!==undefined)out[k]=m; } return out; }
+  if((_idList(local)||_idList(remote))&&Array.isArray(local)&&Array.isArray(remote)){
+    const by=a=>new Map((Array.isArray(a)?a:[]).filter(_isObj).map(x=>[x.id,x]));
+    const B=by(base),L=by(local),Rm=by(remote), out=[];
+    for(const r of remote){ const id=r.id;
+      if(!L.has(id)){ if(B.has(id)&&_same(B.get(id),r))continue; out.push(r); continue; }   // deleted here (keep only if the other phone changed it)
+      out.push(merge3(B.get(id),L.get(id),r)); }
+    for(const l of local){ if(Rm.has(l.id))continue; if(B.has(l.id)&&_same(B.get(l.id),l))continue; out.push(l); } // new here, or changed here after the other phone deleted it
+    return out;
+  }
+  return local; // both changed the same value: this phone's latest tap wins
+}
 function syncApply(v){
-  const data=normalizeData(fbDec(v.data||{}));
+  const remote=normalizeData(fbDec(v.data||{}));
   SYNC.applying=true;
+  const pending=SYNC.lastJson&&JSON.stringify(syncData())!==SYNC.lastJson;
+  let data=remote;
+  if(pending){ try{ data=normalizeData(merge3(JSON.parse(SYNC.lastJson),JSON.parse(JSON.stringify(syncData())),JSON.parse(JSON.stringify(remote)))); }catch(e){ data=remote; } }
   if(data.recipes.length)S.recipes=data.recipes;
   if(data.feasts.length)S.feasts=data.feasts;
-  S.builtinSeen=data.builtinSeen;
+  S.builtinSeen=data.builtinSeen||{};
   if(!S.feasts.find(f=>f.id===S.cur))S.cur=S.feasts[0].id;
-  SYNC.lastJson=JSON.stringify(syncData());
+  SYNC.lastJson=JSON.stringify({recipes:remote.recipes,feasts:remote.feasts,builtinSeen:remote.builtinSeen||{}});
   mergeBuiltins(S);
   SYNC.localStamp=v.updatedAt||Date.now(); localStorage.setItem('feast_sync_stamp',String(SYNC.localStamp));
   try{ localStorage.setItem(LS_KEY,JSON.stringify(S)); }catch(e){}
   SYNC.applying=false;
   if(isEditing()||$('.modal'))S._dirty=true; else render();
-  syncQueuePush(); // only pushes if the built-in merge added something
+  syncQueuePush(); // sends our merged-in changes (or anything the built-in merge added)
 }
 function syncInit(){
   if(!SYNC.code){ syncSet('off'); return; }
