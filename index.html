@@ -229,7 +229,7 @@ ol.dir li{margin:0 0 10px}
 <div id="app"></div>
 <div id="modal-root"></div>
 <script>
-const FEAST_BUILD='2026-12-21-V8-NOTES';
+const FEAST_BUILD='2026-12-21-V8-NEW-MAC';
 const LS_KEY='feast_tracker_v2', LS_V1='feast_tracker_v1';
 
 /* ---------- helpers ---------- */
@@ -450,40 +450,46 @@ const BUILTINS=[
       ST('g-pre','Preheat oven to 350°F','preheat',15,15,{timing:'parallel',temp:350,handsOn:false}),
       ST('g-bake','Bake until melty, onions just browning','oven',10,15,{temp:350,handsOn:false}),
     ]},
-  { id:'r-mac',v:1,name:'All-Cheddar Baked Mac and Cheese',category:'Side Dish',emoji:'🧀',photo:'img/mac-and-cheese.jpg',
-    source:'https://www.foodnetwork.com',rating:0,yieldQty:1,yieldUnit:'9×13 pan',ovenSolo:false,readyOffset:0,
-    notes:'Food Network Kitchen. The card says 20 min cook time, but the directions bake it 45–50 min — the timeline uses 45–50. Gruyère has no amount on the card; set one if you use it.',
+  { id:'r-mac',v:2,replace:true,tags:['side'],name:'Macaroni and Cheese',category:'Side Dish',emoji:'🧀',photo:'img/mac-and-cheese.jpg',
+    source:'https://www.thepioneerwoman.com/food-cooking/recipes/a11497/macaroni-cheese/',rating:0,yieldQty:6,yieldUnit:'serving',ovenSolo:false,readyOffset:0,
+    notes:'Pioneer Woman. The cheese can be any mix of cheddar, jack and/or fontina; the haul list counts it as sharp cheddar so it adds up with the potatoes. Season to taste, and go wild with cayenne, paprika or thyme if you like.',
     ingredients:[
-      I(1.5,'cup','Panko','','Pantry'),
-      I(4,'tbsp','Butter','unsalted, melted — topping','Dairy & Eggs'),
-      I(1,'lb','Elbow macaroni','','Pantry'),
-      I(1,'cup','Heavy cream','','Dairy & Eggs',{packSize:1,packUnit:'pint',packName:'carton'}),
-      I(1,'tsp','Ground mustard','','Spices',{pantry:true}),
-      I(1/2,'tsp','Cayenne','','Spices',{pantry:true}),
-      I(5,'each','Egg','large','Dairy & Eggs'),
-      I(2,'can','Evaporated milk','12 oz cans','Pantry'),
-      I(1.5,'lb','Sharp cheddar','extra sharp, grated (24 oz)','Dairy & Eggs',{packSize:2,packUnit:'lb',packName:'block',store:'costco'}),
-      I(null,'','Gruyère','grated (amount not on card)','Dairy & Eggs',{store:'costco'}),
-      I(null,'','Salt','kosher','Spices',{pantry:true}),
-      I(null,'','Black pepper','','Spices',{pantry:true}),
+      I(4,'cup','Elbow macaroni','dried, about 4 cups','Pantry'),
+      I(1,'each','Egg','beaten','Dairy & Eggs'),
+      I(4,'tbsp','Butter','salted (¼ cup)','Dairy & Eggs'),
+      I(null,'','Butter','for the baking dish','Dairy & Eggs'),
+      I(1/4,'cup','All-purpose flour','','Pantry',{pantry:true}),
+      I(2.5,'cup','Milk','whole','Dairy & Eggs'),
+      I(2,'tsp','Ground mustard','dry, heaping — plus more to taste','Spices',{pantry:true}),
+      I(1,'lb','Sharp cheddar','grated (cheddar, jack and/or fontina)','Dairy & Eggs',{packSize:2,packUnit:'lb',packName:'block',store:'costco'}),
+      I(null,'','Sharp cheddar','extra, for the top','Dairy & Eggs',{store:'costco'}),
+      I(1/2,'tsp','Salt','kosher, plus more to taste','Spices',{pantry:true}),
+      I(1/2,'tsp','Seasoned salt','plus more to taste','Spices',{pantry:true}),
+      I(1/2,'tsp','Black pepper','ground','Spices',{pantry:true}),
+      I(null,'','Cayenne, paprika or thyme','optional, to taste','Spices',{pantry:true,optional:true}),
     ],
     directions:[
-      'Heat the oven to 350°F and bring a large pot of salted water to a boil. Toss the panko with the melted butter and 1 tsp salt; set aside.',
-      'Cook the macaroni until al dente, drain, and return it to the pot.',
-      'Whisk the cream, mustard, cayenne, eggs and evaporated milk with salt and pepper. Hold back 2 cups of the cheddar for the top and stir the rest into the sauce.',
-      'Pour the sauce over the pasta and stir over medium heat until warmed through, about 3 minutes.',
-      'Spread into a 9×13 dish and top with the reserved cheddar and the panko.',
-      'Bake 45–50 minutes, until the center is set and the top is golden.',
+      'Heat the oven to 350°F and butter a baking dish.',
+      'Cook the macaroni until it\'s still quite firm (it finishes in the oven), then drain.',
+      'Beat the egg in a small bowl.',
+      'In a large pot, melt the butter, then whisk in the flour over medium-low heat and keep whisking for about 5 minutes. Don\'t let it burn.',
+      'Pour in the milk, add the mustard and whisk until smooth. Cook about 5 minutes until it\'s very thick, then turn the heat down to low.',
+      'Whisk about ¼ cup of the hot sauce into the beaten egg a little at a time (so it doesn\'t scramble), then stir the egg mixture back into the sauce, whisking until smooth.',
+      'Stir in the cheese until melted. Season with the salt, seasoned salt and pepper (plus any cayenne, paprika or thyme), and taste. Add more salt or seasoned salt if it needs it.',
+      'Stir in the drained macaroni, pour it into the buttered dish, and top with more cheese.',
+      'Bake 20–25 minutes, until bubbly and golden on top.',
     ],
     steps:[
-      ST('x-shred','Grate the cheddar (+ Gruyère)','prep',15,20,{timing:'ahead',aheadDay:-1,aheadTime:'19:45',aheadMaxDays:3,note:'Bag it and refrigerate.'}),
+      ST('x-shred','Grate the cheese','prep',10,15,{timing:'ahead',aheadDay:-1,aheadTime:'19:45',aheadMaxDays:3,note:'Bag it and refrigerate.'}),
       ST('x-water','Boil a big pot of salted water','stove',15,15,{handsOn:false,scales:false}),
-      ST('x-pasta','Cook macaroni al dente, drain','stove',8,10,{handsOn:false,scales:false}),
-      ST('x-sauce','Whisk the egg-cream sauce, stir in cheese','prep',10,10,{timing:'parallel'}),
-      ST('x-combine','Stir sauce + pasta over medium heat','stove',3,5,{handsOn:true}),
-      ST('x-assemble','Into the 9×13, top with cheddar + panko','prep',5,5),
+      ST('x-pasta','Cook macaroni until quite firm, drain','stove',6,8,{handsOn:false,scales:false}),
+      ST('x-egg','Beat the egg','prep',2,2,{timing:'parallel',scales:false}),
+      ST('x-roux','Melt butter, whisk in flour (5 min)','stove',5,5,{handsOn:true,scales:false}),
+      ST('x-sauce','Whisk in milk + mustard until thick','stove',5,7,{handsOn:true}),
+      ST('x-cheese','Temper the egg, melt in cheese, season','prep',5,5),
+      ST('x-combine','Stir in macaroni, into dish, top with cheese','prep',5,5),
       ST('x-pre','Preheat oven to 350°F','preheat',15,15,{timing:'parallel',temp:350,handsOn:false}),
-      ST('x-bake','Bake until set and golden','oven',45,50,{temp:350,handsOn:false}),
+      ST('x-bake','Bake until bubbly and golden','oven',20,25,{temp:350,handsOn:false}),
     ]},
   { id:'r-dinnerrolls',v:1,name:'Classic Dinner Rolls',category:'Bread',emoji:'🍞',photo:'img/dinner-rolls.jpg',
     source:'https://www.allrecipes.com/recipe/215378/classic-dinner-rolls/',rating:0,yieldQty:12,yieldUnit:'roll',ovenSolo:false,readyOffset:0,
@@ -635,10 +641,12 @@ function mergeBuiltins(s){
   s.builtinSeen=s.builtinSeen||{};
   for(const b of BUILTINS){
     const have=s.recipes.find(r=>r.id===b.id);
-    const copy=JSON.parse(JSON.stringify(b)); delete copy.v; if(!copy.tags)copy.tags=BUILTIN_TAGS[b.id]||[];
+    const copy=JSON.parse(JSON.stringify(b)); delete copy.v; delete copy.replace; if(!copy.tags)copy.tags=BUILTIN_TAGS[b.id]||[];
     if(!have){ if(!s.builtinSeen[b.id]) s.recipes.push(copy); }
     else {
       if(!have.photo&&copy.photo) have.photo=copy.photo; if(have.id==='r-olives'&&have.emoji==='🫒')have.emoji='black-olive'; if(!have.tags) have.tags=copy.tags||BUILTIN_TAGS[b.id]||[];
+      // a built-in marked replace:true swaps in a new recipe when its version goes up (you asked for the swap)
+      if((s.builtinSeen[b.id]||0)<b.v && b.replace){ const keep={id:have.id}; Object.assign(have,copy,keep); delete have.replace; }
       // a newer built-in version fills in a still-empty shell (never touches a recipe you've edited)
       if((s.builtinSeen[b.id]||0)<b.v && !(have.ingredients||[]).length && !(have.steps||[]).length){ const keepPhoto=have.photo; Object.assign(have,copy); if(keepPhoto)have.photo=keepPhoto; }
     }
