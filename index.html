@@ -229,7 +229,7 @@ ol.dir li{margin:0 0 10px}
 <div id="app"></div>
 <div id="modal-root"></div>
 <script>
-const FEAST_BUILD='2026-12-20-V8-DESSERTS';
+const FEAST_BUILD='2026-12-21-V8-NOTES';
 const LS_KEY='feast_tracker_v2', LS_V1='feast_tracker_v1';
 
 /* ---------- helpers ---------- */
@@ -1282,17 +1282,40 @@ function storeAgg(f){
   for(const x of f.store.extras||[]) map['x:'+x.id]={key:'x:'+x.id,extra:x,name:x.name,section:x.section||'Other',pantry:false,store:f.store.where['x:'+x.id]||x.store||'stater',parts:[],amt:x.qty||'',auto:'',totals:[]};
   return Object.values(map);
 }
+
+/* ---------- copy the haul list for iOS Notes ---------- */
+function haulText(storeKey){
+  const f=F(), hid=f.store.hidden||{}, all=storeAgg(f).filter(m=>!hid[m.key]&&!f.store.got[m.key]);
+  const line=m=>`${m.name}${m.amt?' — '+m.amt:''}${m.buy&&!(m.qty!=null&&m.qty!=='')?' ('+m.buy.replace(/^≈ /,'')+')':''}`;
+  const out=[];
+  const stores=storeKey?STORES.filter(x=>x[0]===storeKey):STORES;
+  for(const [sk,sn] of stores){ const items=all.filter(m=>!m.pantry&&m.store===sk).sort((a,b)=>(SECTIONS.indexOf(a.section)-SECTIONS.indexOf(b.section))||a.name.localeCompare(b.name));
+    if(!items.length)continue; if(!storeKey)out.push(sn.toUpperCase()); items.forEach(m=>out.push(line(m))); if(!storeKey)out.push(''); }
+  if(!storeKey){ const pan=all.filter(m=>m.pantry).sort((a,b)=>a.name.localeCompare(b.name)); if(pan.length){ out.push('CHECK THE PANTRY'); pan.forEach(m=>out.push(line(m))); } }
+  return out.join('\n').trim();
+}
+async function copyHaul(storeKey){
+  const t=haulText(storeKey); if(!t){ alert('Nothing left to buy there. 🎉'); return; }
+  let ok=false; try{ await navigator.clipboard.writeText(t); ok=true; }catch(e){}
+  if(!ok){ const ta=document.createElement('textarea'); ta.value=t; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); try{ ok=document.execCommand('copy'); }catch(e){} ta.remove(); }
+  modal(`<div class="sh"><h2>${ok?'📋 Copied!':'📋 Copy this'}</h2><button class="btn sm ghost" onclick="closeModal()">Close</button></div>
+    <div class="banner good"><b>To make it a checklist in Notes</b>1. Open Notes, start a new note and paste.<br>2. Select the lines you want to check off (tap and drag).<br>3. Tap the <b>checklist button</b> (circle with a check) in the bar above the keyboard.${storeKey?'':'<br><span class="small">Tip: leave the STORE headings out of the selection so they stay as headings.</span>'}</div>
+    <div class="small muted" style="margin-bottom:6px">${ok?'This is what got copied (only things you haven\'t checked off yet):':'Your phone blocked copying — press and hold below to copy it yourself:'}</div>
+    <textarea readonly style="min-height:240px;font-size:15px" onfocus="this.select()">${esc(t)}</textarea>`);
+}
+
 function viewStore(){
   const f=F(), hid=f.store.hidden||{}, every=storeAgg(f), all=every.filter(m=>!hid[m.key]), skipped=every.filter(m=>hid[m.key]);
   if(!every.length)return `<div class="empty"><div class="big">🛒</div>Put some dishes on the menu and the haul list builds itself.</div>`;
   const buy=all.filter(m=>!m.pantry), pantry=all.filter(m=>m.pantry);
   const got=buy.filter(m=>f.store.got[m.key]).length, pct=buy.length?Math.round(got/buy.length*100):0;
   let html=`<div class="card"><div class="row"><div class="grow"><div class="disp" style="font-size:22px;color:var(--gravy)">${got===buy.length&&buy.length?'Haul complete 🏆':'The Haul'}</div><div class="small muted">${got} of ${buy.length} grabbed${got===buy.length&&buy.length?' — your cart weighed more than you':''}</div></div>
-    <button class="btn xs ghost" onclick="resetGot()">Uncheck all</button></div><div class="prog" style="margin-top:10px"><i style="width:${pct}%"></i></div>
+    <button class="btn xs ghost" onclick="resetGot()">Uncheck all</button></div>
+    <button class="btn sm butter" style="margin-top:10px" onclick="copyHaul('')">📋 Copy for Notes</button><div class="prog" style="margin-top:10px"><i style="width:${pct}%"></i></div>
     <div class="small muted" style="margin-top:8px">Tap an amount to change it · tap a name to see which dishes need it, or to 🗑 skip it</div></div>`;
   for(const [sk,sn,se,sc] of STORES){
     const items=buy.filter(m=>m.store===sk);
-    html+=`<div class="storehdr"><div class="logo" style="background:${sc}">${se}</div><h2>${sn}</h2><span class="pill">${items.filter(m=>!f.store.got[m.key]).length} left</span></div>`;
+    html+=`<div class="storehdr"><div class="logo" style="background:${sc}">${se}</div><h2>${sn}</h2><span class="pill">${items.filter(m=>!f.store.got[m.key]).length} left</span>${items.length?`<button class="btn xs ghost" onclick="copyHaul('${sk}')" aria-label="Copy ${sn} list">📋</button>`:''}</div>`;
     if(!items.length){ html+=`<div class="card flat small muted">Nothing here.</div>`; }
     else { const bySec={}; for(const m of items)(bySec[m.section]=bySec[m.section]||[]).push(m);
       const order=[...SECTIONS,...Object.keys(bySec).filter(s=>!SECTIONS.includes(s))];
