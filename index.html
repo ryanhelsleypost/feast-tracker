@@ -229,7 +229,7 @@ ol.dir li{margin:0 0 10px}
 <div id="app"></div>
 <div id="modal-root"></div>
 <script>
-const FEAST_BUILD='2026-12-21-V10-CHEESECAKE';
+const FEAST_BUILD='2026-12-21-V11-ONEGO';
 const LS_KEY='feast_tracker_v2', LS_V1='feast_tracker_v1';
 
 /* ---------- helpers ---------- */
@@ -273,6 +273,9 @@ const BUILTIN_GUESS={
   'r-cheesecake':['The day-before timing: when to start baking and set out the cream cheese'],
   'r-stuffing':['Water and butter per box (1½ cups water, 4 tbsp butter) — check the box'],
 };
+const BUILTIN_BLOCK={'r-cheesecake':{day:-1,time:'12:30'},'r-minicheesecake':{day:-1,time:'12:30'}};
+function dishMode(D){ return D.m.mode||(D.r&&D.r.defaultMode)||'steps'; }
+function blockStartOf(D,serve){ if(D.m.blockAt)return parseLocal(D.m.blockAt); const r=D.r; if(D.m.mode!=='block'&&r&&r.defaultMode==='block'&&r.defaultBlockDay!=null){ const d=new Date(serve); d.setHours(0,0,0,0); const [h,mi]=(r.defaultBlockTime||'18:00').split(':').map(Number); return d.getTime()+r.defaultBlockDay*DAY+(h*60+mi)*MIN; } return null; }
 const tagOf=r=>(r&&r.tags&&r.tags[0])||'other';
 const tagIdx=t=>{const i=TAGS.findIndex(x=>x[0]===t);return i<0?99:i;};
 const tagChips=r=>(r.tags||[]).map(t=>{const x=TAGS.find(z=>z[0]===t);return x?`<span class="chip">${x[1]} ${x[2]}</span>`:'';}).join('');
@@ -716,7 +719,7 @@ const BUILTINS=[
 const BUILTIN_TAGS={'r-potatoes':['side'],'r-turkey':['main'],'r-mash':['side'],'r-cinnamon':['dessert'],'r-greenbean':['side'],'r-mac':['side'],'r-dinnerrolls':['side']};
 function mergeBuiltins(s){
   s.builtinSeen=s.builtinSeen||{};
-  const fillAppl=()=>{ for(const r of s.recipes){ if(!r.appliances)r.appliances=BUILTIN_APPL[r.id]||guessAppliances(r); if(r.needsCheck===undefined&&!r.guessAck&&BUILTIN_GUESS[r.id])r.needsCheck=BUILTIN_GUESS[r.id]; } };
+  const fillAppl=()=>{ for(const r of s.recipes){ if(!r.appliances)r.appliances=BUILTIN_APPL[r.id]||guessAppliances(r); if(r.needsCheck===undefined&&!r.guessAck&&BUILTIN_GUESS[r.id])r.needsCheck=BUILTIN_GUESS[r.id]; if(r.defaultMode===undefined&&BUILTIN_BLOCK[r.id]){ r.defaultMode='block'; r.defaultBlockDay=BUILTIN_BLOCK[r.id].day; r.defaultBlockTime=BUILTIN_BLOCK[r.id].time; } } };
   for(const b of BUILTINS){
     const have=s.recipes.find(r=>r.id===b.id);
     const copy=JSON.parse(JSON.stringify(b)); delete copy.v; delete copy.replace; if(!copy.tags)copy.tags=BUILTIN_TAGS[b.id]||[];
@@ -810,6 +813,19 @@ function schedule(f){
       }
       continue;
     }
+    if(dishMode(D)==='block'&&D.steps.length){
+      // one block: every step in listed order, back to back (parallel steps overlap the one before)
+      const lay=[]; let cur=0;
+      for(const st of D.steps){ const d=stepDur(st,D,'max'); if(st.timing==='parallel'){ lay.push({st,o:cur-d,d}); } else { lay.push({st,o:cur,d}); cur+=d; } }
+      const lo=Math.min(0,...lay.map(x=>x.o)), total=cur-lo;
+      const bs=blockStartOf(D,serve); const t0=(bs!=null?bs:ready-total*MIN)-lo*MIN;
+      const bk=D.id+'|block';
+      for(const x of lay){ const st=x.st; items.push({D,step:st,key:D.id+'|'+st.id,blockKey:bk,hidden:true,start:t0+x.o*MIN,end:t0+(x.o+x.d)*MIN,dMin:stepDur(st,D,'min'),dMax:x.d}); }
+      const bStart=t0+lo*MIN, bEnd=t0+cur*MIN;
+      items.push({D,step:{id:'block',name:`Make the whole ${D.name}`,kind:'block',handsOn:false,blockSteps:D.steps.map(z=>z.name)},key:bk,blockRow:true,start:bStart,end:bEnd,dMin:total,dMax:total});
+      if(bEnd>ready+MIN)issues.push({lvl:'bad',msg:`<b>${esc(D.name)} won't be ready</b>It finishes at ${fmtTime(bEnd)} ${fmtShortDay(bEnd)}, after it's needed at ${fmtTime(ready)}. Start it earlier on the Plan tab.`});
+      continue;
+    }
     const chain=D.steps.filter(s=>s.timing!=='ahead');
     let cursor=ready; const placed=[];
     for(let i=chain.length-1;i>=0;i--){
@@ -871,6 +887,13 @@ function schedule(f){
   if(handIssues.length&&ign.hands){ ignoredN++; handIssues.length=0; }
   if(handIssues.length===1){const h=handIssues[0]; issues.push({lvl:'warn',ignoreKey:'hands',msg:`<b>🙌 Need more hands at ${fmtTime(h.t)}</b>“${esc(h.a)}” and “${esc(h.b)}” overlap. Fine if two of you are cooking.`});}
   else if(handIssues.length>1) issues.push({lvl:'warn',ignoreKey:'hands',msg:`<b>🙌 Two-cook moments (${handIssues.length})</b>Fine if two of you are cooking, otherwise someone's juggling:<details style="margin-top:4px"><summary>See them</summary>${handIssues.map(h=>`<div style="margin-top:4px">${fmtTime(h.t)} · ${esc(h.a)} + ${esc(h.b)}</div>`).join('')}</details>`});
+  { const hid=(f.store&&f.store.hidden)||{}, where=(f.store&&f.store.where)||{};
+    for(const tr of storeTrips(f)){
+      let first=null;
+      for(const it of items){ if(it.blockRow||it.D.brought||!it.D.r)continue; const needs=it.D.r.ingredients.some(i=>{ if(i.skip||i.pantry)return false; const k=i.name.trim().toLowerCase().replace(/\s+/g,' '); return !hid[k]&&(where[k]||i.store||'stater')===tr.sk; }); if(needs&&(!first||it.start<first.start))first=it; }
+      if(first&&tr.at>first.start-30*MIN)issues.push({lvl:'warn',msg:`<b>🛒 The ${esc(tr.name)} run is cutting it close</b>You're going ${fmtShortDay(tr.at)} ${fmtTime(tr.at)}, but “${esc(first.step.name)}” (${esc(first.D.name)}) starts ${fmtShortDay(first.start)} ${fmtTime(first.start)} and needs stuff from there.`});
+      if(tr.at>serve)issues.push({lvl:'bad',msg:`<b>🛒 The ${esc(tr.name)} run is after dinner</b>Pick an earlier time on the Haul tab.`});
+    } }
   for(const p of pickups(f)){ if(p.at>serve)issues.push({lvl:'bad',msg:`<b>🚗 The ${esc(p.r.name)} pickup is after dinner</b>Pickup is set for ${fmtShortDay(p.at)} ${fmtTime(p.at)}.`}); }
   for(const D of dishCtx(f)){ if(D.r&&D.r.pickup&&!D.m.pickup)issues.push({lvl:'warn',msg:`<b>🚗 When are we picking up the ${esc(D.name)}?</b>Set the pickup day and time on the Plan tab.`}); }
   items.sort((x,y)=>x.start-y.start||x.end-y.end);
@@ -891,7 +914,7 @@ const obj=x=>(x&&typeof x==='object'&&!Array.isArray(x))?x:{};
 function normalizeData(d){
   d.recipes=arr(d.recipes).map(r=>Object.assign(r,{needsCheck:r.needsCheck===undefined?undefined:arr(r.needsCheck),ingredients:arr(r.ingredients),steps:arr(r.steps),directions:arr(r.directions),tags:arr(r.tags),appliances:arr(r.appliances)}));
   d.feasts=arr(d.feasts).map(f=>{ f.menu=arr(f.menu); f.guests=arr(f.guests); f.overrides=obj(f.overrides); f.done=obj(f.done);
-    f.store=obj(f.store); f.store.got=obj(f.store.got); f.store.qty=obj(f.store.qty); f.store.where=obj(f.store.where); f.store.hidden=obj(f.store.hidden); f.ignored=obj(f.ignored); f.store.extras=arr(f.store.extras); return f; });
+    f.store=obj(f.store); f.store.got=obj(f.store.got); f.store.qty=obj(f.store.qty); f.store.where=obj(f.store.where); f.store.hidden=obj(f.store.hidden); f.store.trips=obj(f.store.trips); f.ignored=obj(f.ignored); f.store.extras=arr(f.store.extras); return f; });
   d.builtinSeen=obj(d.builtinSeen); return d;
 }
 function syncSet(st,msg){ SYNC.status=st; SYNC.msg=msg||''; const d=$('#syncdot'); if(d)d.style.background=syncColor(); if($('#sync-status'))$('#sync-status').innerHTML=syncStatusText(); }
@@ -1057,6 +1080,12 @@ function saveWriteIn(){
     ingredients:[{id:uid(),qty:1,unit:u,name:n,prep:'',section:t==='drink'?'Drinks':'Other',store:$('#wi-s').value}],directions:[],steps:[]};
   S.recipes.push(r); closeModal(); setQty(r.id,q);
 }
+function storeTrips(f){
+  const t=(f.store&&f.store.trips)||{}; const hid=f.store.hidden||{};
+  let agg=null; const count=sk=>{ agg=agg||storeAgg(f); return agg.filter(m=>!m.pantry&&!hid[m.key]&&m.store===sk).length; };
+  return Object.entries(t).filter(([,v])=>v).map(([sk,v])=>({at:parseLocal(v),sk,name:storeName(sk),n:count(sk)})).sort((a,b)=>a.at-b.at);
+}
+function tripRow(tr){ return `<div class="step arr"><div class="tm">${fmtTime(tr.at)}</div><div class="bd"><div class="nm">🛒 ${esc(tr.name)} run</div><div class="dn">${tr.n} item${tr.n===1?'':'s'} on the haul list</div></div></div>`; }
 function pickups(f){
   return f.menu.filter(m=>m.pickup).map(m=>{ const r=m.recipeId?R(m.recipeId):null; return r?{at:parseLocal(m.pickup),m,r}:null; }).filter(Boolean).sort((a,b)=>a.at-b.at);
 }
@@ -1171,7 +1200,7 @@ function menuItemHTML(D){
     const r=D.r, serveT=parseLocal(f.serveAt);
     const how=[];
     if(D.brought){ how.push(`🎁 ${esc(D.guest?D.guest.name||'Guest':'Guest')} brings it`); if(m.buffer)how.push(`${esc(m.buffer.label||'heat-up')} ${m.buffer.min} min${m.buffer.kind==='oven'?' @ '+m.buffer.temp+'°':''}`); }
-    else { how.push(`${fracStr(D.batch)}× · makes ${yieldText(r,D.batch)}`); if(m.readyAt)how.push(`done ${fmtTime(parseLocal(dayKey(serveT)+'T'+m.readyAt))}${m._auto?' 🧩':''}`); if(r.ovenSolo)how.push('🔒 oven hog'); }
+    else { how.push(`${fracStr(D.batch)}× · makes ${yieldText(r,D.batch)}`); if(dishMode(D)==='block'){ const bs=blockStartOf(D,serveT); how.push(`📦 all in one go${bs!=null?' · '+fmtShortDay(bs).split(',')[0]+' '+fmtTime(bs):''}`); } if(m.readyAt)how.push(`done ${fmtTime(parseLocal(dayKey(serveT)+'T'+m.readyAt))}${m._auto?' 🧩':''}`); if(r.ovenSolo)how.push('🔒 oven hog'); }
     return `<div class="mi"><div class="row"><span style="font-size:26px">${emo(D.emoji)}</span><div class="grow" style="cursor:pointer" onclick="${r?`go('recipe:${r.id}')`:`togMi('${m.id}')`}"><div class="nm">${esc(D.name)}</div><div class="small muted">${how.join(' · ')}</div></div>
       <button class="x" style="width:auto;padding:0 10px;border-radius:999px;font-size:13px" onclick="togMi('${m.id}')">✏️</button></div></div>`;
   }
@@ -1193,9 +1222,13 @@ function menuItemHTML(D){
     <div class="row wrap" style="margin-top:8px"><span class="small muted">⏰ Done cooking</span><select style="width:auto;padding:5px 8px" onchange="setReadyMode(${mi},this.value)"><option value="" ${m.readyAt||m._customReady?'':'selected'}>right at feast time</option><option value="custom" ${m.readyAt||m._customReady?'selected':''}>at a different time…</option></select>
       ${m.readyAt||m._customReady?`<input type="time" style="width:130px;padding:5px 8px" value="${esc(m.readyAt||'')}" onchange="F().menu[${mi}].readyAt=this.value;F().menu[${mi}]._auto=false;rerender()">`:''}</div>
     ${m.readyAt?`<div class="tiny muted" style="margin-top:4px">Its timeline counts back from ${fmtTime(parseLocal(dayKey(parseLocal(f.serveAt))+'T'+m.readyAt))} instead of ${fmtTime(parseLocal(f.serveAt))} — handy for breakfast items or things that come out early.</div>`:''}
+    <div class="row wrap" style="margin-top:10px"><span class="small muted">🗓️ Schedule it</span><select style="width:auto;padding:5px 8px" onchange="setMode(${mi},this.value)"><option value="steps" ${dishMode(D)!=='block'?'selected':''}>step by step</option><option value="block" ${dishMode(D)==='block'?'selected':''}>all in one go</option></select></div>
+    ${dishMode(D)==='block'?`<div class="row wrap" style="margin-top:6px"><span class="small muted">Start</span><input type="datetime-local" style="flex:1;min-width:190px;padding:5px 8px" value="${esc(m.blockAt||(blockStartOf(D,parseLocal(f.serveAt))!=null?toLocalInput(blockStartOf(D,parseLocal(f.serveAt))):''))}" onchange="F().menu[${mi}].blockAt=this.value;rerender()">${m.blockAt?`<button class="btn xs ghost" onclick="F().menu[${mi}].blockAt='';F().menu[${mi}].mode='block';rerender()">Finish at its done time</button>`:''}</div>
+      <div class="tiny muted" style="margin-top:4px">One entry on the timeline instead of every step. ${m.blockAt||blockStartOf(D,parseLocal(f.serveAt))!=null?'It starts at the time above.':'With no start time it finishes right when it\'s needed.'}</div>`:''}
     <div class="row" style="margin-top:8px"><span class="grow"></span><button class="btn xs gravy" onclick="togMi('${m.id}')">✓ Done</button></div></div>`;
 }
 function togMi(id){ S.ui.openMi=S.ui.openMi||{}; S.ui.openMi[id]=!S.ui.openMi[id]; save(); render(); }
+function setMode(mi,v){ const m=F().menu[mi]; m.mode=v; if(v==='block'&&!m.blockAt){ const D=dishCtx(F()).find(d=>d.m===m); const bs=D&&blockStartOf(Object.assign({},D,{m:Object.assign({},m,{mode:'x'})}),parseLocal(F().serveAt)); if(bs!=null)m.blockAt=toLocalInput(bs); } rerender(); }
 function setReadyMode(mi,v){ const m=F().menu[mi]; if(v){ m._customReady=true; } else { m._customReady=false; m.readyAt=''; } rerender(); }
 function setMaker(mi,gid){ const m=F().menu[mi]; m.broughtBy=gid; if(gid&&!m.buffer&&m.recipeId){ const r=R(m.recipeId); const ov=r&&r.steps.find(s=>s.kind==='oven'); m.buffer=ov?{kind:'oven',min:20,temp:ov.temp||350,label:'Reheat'}:null; } rerender(); }
 function setBuf(mi,k,v){ const m=F().menu[mi];
@@ -1236,7 +1269,7 @@ function damageReport(f){
     <div class="stats">
       ${tot.cheese?`<div class="stat"><b>${lb(tot.cheese)}</b><span>🧀 cheese · ${Math.round(tot.cheese/hc*10)/10} oz each</span></div>`:''}
       ${tot.cream?`<div class="stat"><b>${fracStr(Math.round(tot.cream/8*4)/4)} cups</b><span>🥛 heavy cream</span></div>`:''}
-      ${tot.butter?`<div class="stat"><b>${fracStr(Math.round(tot.butter/4*2)/2)} sticks</b><span>🧈 butter</span></div>`:''}
+      ${tot.butter?`<div class="stat"><b>${fracStr(Math.round(tot.butter/4*2)/2)} stick${Math.round(tot.butter/4*2)/2===1?'':'s'}</b><span>🧈 butter</span></div>`:''}
       ${tot.potato?`<div class="stat"><b>${lb(tot.potato)}</b><span>🥔 potatoes</span></div>`:''}
       ${tot.meat?`<div class="stat"><b>${lb(tot.meat)}</b><span>🍖 meat</span></div>`:''}
       <div class="stat"><b>${Math.round(per*10)/10} oz</b><span>dairy per mouth</span></div>
@@ -1247,6 +1280,7 @@ function damageReport(f){
 function kindClass(s){ if(s.buffer)return 'buffer'; return {prep:'prep',oven:'oven',preheat:'preheat',rest:'rest',stove:'stove',pressure:'pressure',slow:'slow'}[s.kind]||'other'; }
 function stepChips(it){
   const s=it.step,c=[];
+  if(it.blockRow){ return `<span class="chip" style="background:#efe0f0;color:var(--plum)">📦 All in one go · ${s.blockSteps.length} steps</span><span class="chip">${fmtDur(it.dMax)}</span>`; }
   if(s.buffer&&it.D.guest)c.push(`<span class="chip gift">🎁 ${esc(it.D.guest.name)}'s</span>`);
   if(it.ahead)c.push(`<span class="chip ahead">📅 Do ahead</span>`);
   if(s.kind==='oven'||s.kind==='preheat')c.push(`<span class="chip oven">🔥 ${s.temp?s.temp+'°':'Oven'}</span>`);
@@ -1264,6 +1298,7 @@ function stepRow(it){
     <div class="tm">${fmtTime(it.start)}<span class="e">to ${fmtTime(it.end)}</span></div>
     <div class="bd"><div class="nm">${esc(it.step.name)}</div>
       <div class="dn">${emo(it.D.emoji)} ${esc(it.D.name)}${it.step.note?' · '+esc(it.step.note):''}</div>
+      ${it.blockRow?`<details class="dn"><summary>See the steps</summary>${it.step.blockSteps.map((n,i)=>`<div>${i+1}. ${esc(n)}</div>`).join('')}</details>`:''}
       ${it.checkAt?`<div class="dn">⏰ Peek at ${fmtTime(it.checkAt)} — might be done early</div>`:''}
       <div class="chips">${stepChips(it)}</div>
       ${it.ahead?`<div style="margin-top:8px" class="row"><button class="btn xs ghost" onclick="openWhen('${jsq(it.key)}')">📅 ${it.overridden?'Change day & time':'Pick day & time'}</button><span class="small muted">${it.overridden?'your pick':'suggested'}</span></div>`:''}
@@ -1297,7 +1332,7 @@ function autoArrange(){
     const w=W[i.D.id]=W[i.D.id]||{D:i.D,start:i.start,end:i.end,temps:new Set()}; w.start=Math.min(w.start,i.start); w.end=Math.max(w.end,i.end); if(Number(i.step.temp))w.temps.add(Number(i.step.temp)); }
   const readyOfD=D=>D.m.readyAt?parseLocal(dayKey(serve)+'T'+D.m.readyAt):serve-D.readyOffset*MIN;
   const busy=[], moving=[];
-  for(const w of Object.values(W)){ if(w.D.brought||(w.D.m.readyAt&&!w.D.m._auto&&readyOfD(w.D)<serve-3*HR))busy.push({start:w.start,end:w.end}); else moving.push(Object.assign(w,{L:w.end-w.start,tail:readyOfD(w.D)-w.end,temp:w.temps.size===1?[...w.temps][0]:null})); }
+  for(const w of Object.values(W)){ if(w.D.brought||(dishMode(w.D)==='block'&&blockStartOf(w.D,serve)!=null)||(w.D.m.readyAt&&!w.D.m._auto&&readyOfD(w.D)<serve-3*HR))busy.push({start:w.start,end:w.end}); else moving.push(Object.assign(w,{L:w.end-w.start,tail:readyOfD(w.D)-w.end,temp:w.temps.size===1?[...w.temps][0]:null})); }
   moving.sort((a,b)=>a.L-b.L);
   const groups=[];
   for(const w of moving){ const g=(!w.D.ovenSolo&&w.temp)?groups.find(g=>!g.solo&&g.temp===w.temp):null;
@@ -1318,7 +1353,7 @@ function ignoreIssue(k){ const f=F(); f.ignored=f.ignored||{}; f.ignored[k]=true
 function setReadyAt(mid,t){ const m=F().menu.find(x=>x.id===mid); if(!m)return; m.readyAt=t; m._customReady=true; rerender(); }
 function ganttHTML(items,f,dayStart,isServe){
   const serve=parseLocal(f.serveAt);
-  const its=items.filter(i=>i.start<dayStart+DAY&&i.end>dayStart);
+  const its=items.filter(i=>!i.blockRow&&i.start<dayStart+DAY&&i.end>dayStart);
   const arr=isServe?arrivals(f):[];
   if(!its.length&&!arr.length)return '';
   const pts=[...its.map(i=>i.start),...its.map(i=>i.end),...arr.map(a=>a.at)]; if(isServe)pts.push(serve);
@@ -1334,7 +1369,7 @@ function ganttHTML(items,f,dayStart,isServe){
   if(arr.length)html+=row('🚪 Guests',arr.map((a,ai)=>`<div class="g-pin" style="left:${x(a.at)}px;top:${ai%2?24:3}px" title="${esc(a.g.name)} ${fmtTime(a.at)}">${esc((a.g.name||'Guest').split(' ')[0])}</div>`).join(''),'','gs');
   for(const l of lanes){
     html+=row(`${emo(l.D.emoji)} ${esc(l.D.name)}`,l.its.map(i=>{ const L=x(Math.max(i.start,lo)), Wd=Math.max(6,x(Math.min(i.end,hi))-L);
-      return `<div class="g-bar ${kindClass(i.step)} ${f.done[i.key]?'done':''}" style="left:${L}px;width:${Wd}px" title="${esc(i.step.name)} · ${fmtTime(i.start)}–${fmtTime(i.end)}">${Wd>40?esc(i.step.kind==='preheat'?'preheat':i.step.name):''}</div>`; }).join(''));
+      return `<div class="g-bar ${kindClass(i.step)} ${f.done[i.key]||(i.blockKey&&f.done[i.blockKey])?'done':''}" style="left:${L}px;width:${Wd}px" title="${esc(i.step.name)} · ${fmtTime(i.start)}–${fmtTime(i.end)}">${Wd>40?esc(i.step.kind==='preheat'?'preheat':i.step.name):''}</div>`; }).join(''));
   }
   return `<div class="gantt"><div class="g-in" style="width:${W+88}px">${html}</div></div>`;
 }
@@ -1344,15 +1379,16 @@ function viewTimeline(){
   if(!f.menu.length&&false)return `<div class="empty"><div class="big">🗓️</div>Nothing to schedule yet.<br><br><button class="btn" onclick="go('plan')">Plan the menu</button></div>`;
   const {serve,items,issues,ignoredN}=schedule(f);
   const arr=arrivals(f);
-  const groups={}; for(const it of items)(groups[dayKey(it.start)]=groups[dayKey(it.start)]||[]).push(it);
+  const groups={}; for(const it of items){ if(it.hidden)continue; (groups[dayKey(it.start)]=groups[dayKey(it.start)]||[]).push(it); }
   if(!groups[dayKey(serve)])groups[dayKey(serve)]=[];
   const pk=pickups(f); for(const p of pk)if(!groups[dayKey(p.at)])groups[dayKey(p.at)]=[];
+  const trs=storeTrips(f); for(const t of trs)if(!groups[dayKey(t.at)])groups[dayKey(t.at)]=[];
   const keys=Object.keys(groups).sort();
-  const dayOf=items.filter(i=>!i.ahead&&dayKey(i.start)===dayKey(serve));
+  const dayOf=items.filter(i=>!i.ahead&&!i.blockRow&&dayKey(i.start)===dayKey(serve));
   return `${issuesHTML(issues,f,ignoredN)}
     ${dayOf.length?`<div class="card flat small" style="background:var(--butterlt)">⏰ Feast-day alarm: <b>${fmtTime(Math.min(...dayOf.map(i=>i.start)))}</b> · oven busy ${(()=>{const o=dayOf.filter(i=>i.step.kind==='oven'||i.step.kind==='preheat'); return o.length?`${fmtTime(Math.min(...o.map(i=>i.start)))}–${fmtTime(Math.max(...o.map(i=>i.end)))}`:'—';})()}</div>`:''}
     ${keys.map(k=>{ const d0=parseLocal(k+'T00:00'), isServe=k===dayKey(serve);
-      const list=[...groups[k].map(it=>({t:it.start,h:stepRow(it)})),...(isServe?arr.map(a=>({t:a.at,h:arrivalRow(a)})):[]),...pk.filter(p=>dayKey(p.at)===k).map(p=>({t:p.at,h:pickupRow(p)}))].sort((a,b)=>a.t-b.t);
+      const list=[...groups[k].map(it=>({t:it.start,h:stepRow(it)})),...(isServe?arr.map(a=>({t:a.at,h:arrivalRow(a)})):[]),...pk.filter(p=>dayKey(p.at)===k).map(p=>({t:p.at,h:pickupRow(p)})),...trs.filter(t=>dayKey(t.at)===k).map(t=>({t:t.at,h:tripRow(t)}))].sort((a,b)=>a.t-b.t);
       return `<div class="dayhdr"><h2>${fmtDay(d0)}</h2>${isServe?'<span class="pill">🍽️ Feast day</span>':'<span class="pill">Prep day</span>'}</div>
         ${ganttHTML(items,f,d0,isServe)}${isServe?LEGEND:''}
         <div class="card">${list.map(x=>x.h).join('')}${isServe?`<div class="servebar"><span>🍽️ Dig in</span><span>${fmtTime(serve)}</span></div>`:''}</div>`; }).join('')}
@@ -1455,6 +1491,7 @@ function viewStore(){
   for(const [sk,sn,se,sc] of STORES){
     const items=buy.filter(m=>m.store===sk);
     html+=`<div class="storehdr"><div class="logo" style="background:${sc}">${se}</div><h2>${sn}</h2><span class="pill">${items.filter(m=>!f.store.got[m.key]).length} left</span>${items.length?`<button class="btn xs ghost" onclick="copyHaul('${sk}')" aria-label="Copy ${sn} list">📋</button>`:''}</div>`;
+    if(items.length)html+=`<div class="row" style="margin:-2px 4px 8px;gap:8px"><span class="small muted" style="white-space:nowrap">🚗 Going</span><input type="datetime-local" style="flex:1;min-width:0;padding:5px 8px" value="${esc((f.store.trips||{})[sk]||'')}" onchange="setTrip('${sk}',this.value)">${(f.store.trips||{})[sk]?`<button class="x" onclick="setTrip('${sk}','')" aria-label="Clear">✕</button>`:''}</div>`;
     if(!items.length){ html+=`<div class="card flat small muted">Nothing here.</div>`; }
     else { const bySec={}; for(const m of items)(bySec[m.section]=bySec[m.section]||[]).push(m);
       const order=[...SECTIONS,...Object.keys(bySec).filter(s=>!SECTIONS.includes(s))];
@@ -1475,6 +1512,7 @@ function storeItem(m){
       <select class="wh" onchange="setWhere('${k}',this.value)">${STORES.map(s=>`<option value="${s[0]}" ${m.store===s[0]?'selected':''}>${s[2]}</option>`).join('')}</select></div>
     <div class="sub">${m.parts.map(p=>`<div><span>${emo(p.D.emoji)} ${esc(p.D.name)}${p.prep?' · '+esc(p.prep):''}</span><span>${p.q==null?'as needed':esc(qtyText(p.q,p.unit))}</span></div>`).join('')}${m.extra?`<div><span>Added by hand</span><button class="btn xs ghost" onclick="delExtra('${jsq(m.extra.id)}')">🗑 Remove</button></div>`:`<div style="justify-content:flex-end"><button class="btn xs ghost" onclick="skipItem('${k}')">🗑 Skip it — don't buy</button></div>`}</div></div>`;
 }
+function setTrip(sk,v){ const f=F(); f.store.trips=f.store.trips||{}; if(v)f.store.trips[sk]=v; else delete f.store.trips[sk]; rerender(); }
 function skipItem(k){ const f=F(); f.store.hidden=f.store.hidden||{}; f.store.hidden[k]=true; rerender(); }
 function unskip(k){ const f=F(); if(f.store.hidden)delete f.store.hidden[k]; rerender(); }
 function toggleOpen(k){ S.ui.openStore[k]=!S.ui.openStore[k]; rerender(); }
@@ -1509,9 +1547,10 @@ function delExtra(id){ const f=F(); f.store.extras=f.store.extras.filter(x=>x.id
 function nowMs(){ return S.ui.previewAt?parseLocal(S.ui.previewAt):Date.now(); }
 function viewCook(){
   const f=F(), {serve,items}=schedule(f), now=nowMs(), preview=S.ui.previewAt;
-  const active=items.filter(i=>i.start<=now&&now<i.end&&!f.done[i.key]);
-  const overdue=items.filter(i=>i.end<=now&&!f.done[i.key]);
-  const ev=[...items.filter(i=>i.start>now&&!f.done[i.key]).map(i=>({t:i.start,i})),...arrivals(f).filter(a=>a.at>now).map(a=>({t:a.at,a})),...pickups(f).filter(p=>p.at>now).map(p=>({t:p.at,p}))].sort((a,b)=>a.t-b.t).slice(0,5);
+  const vis=items.filter(i=>!i.hidden);
+  const active=vis.filter(i=>i.start<=now&&now<i.end&&!f.done[i.key]);
+  const overdue=vis.filter(i=>i.end<=now&&!f.done[i.key]);
+  const ev=[...vis.filter(i=>i.start>now&&!f.done[i.key]).map(i=>({t:i.start,i})),...arrivals(f).filter(a=>a.at>now).map(a=>({t:a.at,a})),...pickups(f).filter(p=>p.at>now).map(p=>({t:p.at,p})),...storeTrips(f).filter(t=>t.at>now).map(t=>({t:t.at,tr:t}))].sort((a,b)=>a.t-b.t).slice(0,5);
   let body='';
   if(now>=serve)body+=`<div class="card now"><div class="lbl">It's happening</div><div class="big">🍽️ Dig in. Nobody's counting.</div></div>`;
   body+=active.map(i=>`<div class="card now"><div class="lbl">Right now · ${emo(i.D.emoji)} ${esc(i.D.name)}</div><div class="big">${esc(i.step.name)}</div>
@@ -1519,7 +1558,7 @@ function viewCook(){
     ${i.checkAt&&now<i.checkAt?`<div class="small" style="margin-top:4px">⏰ Peek at ${fmtTime(i.checkAt)}</div>`:''}
     <button class="btn sm butter" style="margin-top:10px" onclick="toggleDone('${jsq(i.key)}')">✓ Done</button></div>`).join('');
   if(overdue.length)body+=`<div class="banner warn"><b>Still not checked off</b>${overdue.map(i=>`<div class="row" style="margin-top:6px"><span class="grow">${esc(i.step.name)} <span class="muted">· ${esc(i.D.name)}, due ${fmtTime(i.end)}</span></span><button class="btn xs" onclick="toggleDone('${jsq(i.key)}')">Done</button></div>`).join('')}</div>`;
-  if(ev.length)body+=`<div class="dayhdr"><h2>Up next</h2></div><div class="card">${ev.map(e=>e.p?pickupRow(e.p):e.a?arrivalRow(e.a):`<div class="step"><div class="tm">${fmtTime(e.i.start)}<span class="e">${dayKey(e.i.start)===dayKey(now)?'in '+fmtCountdown(e.i.start-now):fmtShortDay(e.i.start)}</span></div><div class="bd"><div class="nm">${esc(e.i.step.name)}</div><div class="dn">${emo(e.i.D.emoji)} ${esc(e.i.D.name)}</div><div class="chips">${stepChips(e.i)}</div></div></div>`).join('')}</div>`;
+  if(ev.length)body+=`<div class="dayhdr"><h2>Up next</h2></div><div class="card">${ev.map(e=>e.tr?tripRow(e.tr):e.p?pickupRow(e.p):e.a?arrivalRow(e.a):`<div class="step"><div class="tm">${fmtTime(e.i.start)}<span class="e">${dayKey(e.i.start)===dayKey(now)?'in '+fmtCountdown(e.i.start-now):fmtShortDay(e.i.start)}</span></div><div class="bd"><div class="nm">${esc(e.i.step.name)}</div><div class="dn">${emo(e.i.D.emoji)} ${esc(e.i.D.name)}</div><div class="chips">${stepChips(e.i)}</div></div></div>`).join('')}</div>`;
   if(!body)body=`<div class="empty"><div class="big">😴</div>All caught up. Go lie down.</div>`;
   return `<div class="card"><div class="row"><div class="grow"><div class="small muted">${preview?'Previewing':'Right now'}</div><div style="font-weight:800">${fmtShortDay(now)} · ${fmtTime(now)}</div></div>
     <div class="small muted" style="text-align:right">Food in<br><b class="disp" style="color:var(--cran);font-size:20px">${fmtCountdown(serve-now)}</b></div></div>
