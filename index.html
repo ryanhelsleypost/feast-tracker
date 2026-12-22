@@ -229,7 +229,7 @@ ol.dir li{margin:0 0 10px}
 <div id="app"></div>
 <div id="modal-root"></div>
 <script>
-const FEAST_BUILD='2026-12-21-V11-MERGE';
+const FEAST_BUILD='2026-12-21-V11-ADDITEM';
 const LS_KEY='feast_tracker_v2', LS_V1='feast_tracker_v1';
 
 /* ---------- helpers ---------- */
@@ -1508,23 +1508,22 @@ async function copyHaul(storeKey){
 
 function viewStore(){
   const f=F(), hid=f.store.hidden||{}, every=storeAgg(f), all=every.filter(m=>!hid[m.key]), skipped=every.filter(m=>hid[m.key]);
-  if(!every.length)return `<div class="empty"><div class="big">🛒</div>Put some dishes on the menu and the haul list builds itself.</div>`;
+  if(!every.length)return `<div class="empty"><div class="big">🛒</div>Put some dishes on the menu and the haul list builds itself.<br><br><button class="btn" onclick="addExtra()">＋ Add an item by hand</button></div>`;
   const buy=all.filter(m=>!m.pantry), pantry=all.filter(m=>m.pantry);
   const got=buy.filter(m=>f.store.got[m.key]).length, pct=buy.length?Math.round(got/buy.length*100):0;
   let html=`<div class="card"><div class="row"><div class="grow"><div class="disp" style="font-size:22px;color:var(--gravy)">${got===buy.length&&buy.length?'Haul complete 🏆':'The Haul'}</div><div class="small muted">${got} of ${buy.length} grabbed${got===buy.length&&buy.length?' — your cart weighed more than you':''}</div></div>
     <button class="btn xs ghost" onclick="resetGot()">Uncheck all</button></div>
-    <button class="btn sm butter" style="margin-top:10px" onclick="copyHaul('')">📋 Copy for Notes</button><div class="prog" style="margin-top:10px"><i style="width:${pct}%"></i></div>
+    <div class="row wrap" style="margin-top:10px;gap:8px"><button class="btn sm" onclick="addExtra()">＋ Add an item</button><button class="btn sm butter" onclick="copyHaul('')">📋 Copy for Notes</button></div><div class="prog" style="margin-top:10px"><i style="width:${pct}%"></i></div>
     <div class="small muted" style="margin-top:8px">Tap an amount to change it · tap a name to see which dishes need it, or to 🗑 skip it</div></div>`;
   for(const [sk,sn,se,sc] of STORES){
     const items=buy.filter(m=>m.store===sk);
     html+=`<div class="storehdr"><div class="logo" style="background:${sc}">${se}</div><h2>${sn}</h2><span class="pill">${items.filter(m=>!f.store.got[m.key]).length} left</span>${items.length?`<button class="btn xs ghost" onclick="copyHaul('${sk}')" aria-label="Copy ${sn} list">📋</button>`:''}</div>`;
     if(items.length)html+=`<div class="row" style="margin:-2px 4px 8px;gap:8px"><span class="small muted" style="white-space:nowrap">🚗 Going</span><input type="datetime-local" style="flex:1;min-width:0;padding:5px 8px" value="${esc((f.store.trips||{})[sk]||'')}" onchange="setTrip('${sk}',this.value)">${(f.store.trips||{})[sk]?`<button class="x" onclick="setTrip('${sk}','')" aria-label="Clear">✕</button>`:''}</div>`;
-    if(!items.length){ html+=`<div class="card flat small muted">Nothing here.</div>`; }
+    if(!items.length){ html+=`<div class="card flat small muted row"><span class="grow">Nothing here yet.</span><button class="btn xs ghost" onclick="addExtra('${sk}')">＋ Add</button></div>`; }
     else { const bySec={}; for(const m of items)(bySec[m.section]=bySec[m.section]||[]).push(m);
       const order=[...SECTIONS,...Object.keys(bySec).filter(s=>!SECTIONS.includes(s))];
-      html+=`<div class="card" style="padding:4px 14px 8px">${order.filter(s=>bySec[s]).map(s=>`<div class="aisle">${esc(s)}</div>${bySec[s].sort((a,b)=>a.name.localeCompare(b.name)).map(storeItem).join('')}`).join('')}</div>`; }
+      html+=`<div class="card" style="padding:4px 14px 8px">${order.filter(s=>bySec[s]).map(s=>`<div class="aisle">${esc(s)}</div>${bySec[s].sort((a,b)=>a.name.localeCompare(b.name)).map(storeItem).join('')}`).join('')}<div style="padding-top:8px"><button class="btn xs ghost" onclick="addExtra('${sk}')">＋ Add to ${sn}</button></div></div>`; }
   }
-  html+=`<button class="btn sm ghost" style="margin:4px 0 6px" onclick="addExtra()">＋ Add something else to the list</button>`;
   if(pantry.length)html+=`<div class="storehdr"><div class="logo" style="background:var(--butter)">🫙</div><h2>Check the pantry first</h2></div><div class="card" style="padding:4px 14px 8px">${pantry.sort((a,b)=>a.name.localeCompare(b.name)).map(storeItem).join('')}</div>`;
   if(skipped.length)html+=`<div class="storehdr"><div class="logo" style="background:#e6dccb">🚫</div><h2>Skipping this time</h2><span class="pill">${skipped.length}</span></div>
     <div class="card flat" style="padding:4px 14px 8px">${skipped.sort((a,b)=>a.name.localeCompare(b.name)).map(m=>`<div class="ing" style="align-items:center"><div class="grow" style="color:var(--mute);text-decoration:line-through">${esc(m.name)} <span class="tiny">${esc(m.amt||'')}</span></div><button class="btn xs ghost" onclick="unskip('${jsq(m.key)}')">↺ Put back</button></div>`).join('')}</div>`;
@@ -1558,11 +1557,11 @@ function editQty(k){
   setTimeout(()=>{const i=$('#qty-in'); i&&i.select();},50);
 }
 function saveQty(k){ const v=$('#qty-in').value.trim(), f=F(); if(k.startsWith('x:')){ const x=f.store.extras.find(e=>'x:'+e.id===k); if(x)x.qty=v; } else if(v)f.store.qty[k]=v; else delete f.store.qty[k]; closeModal(); rerender(); }
-function addExtra(){
+function addExtra(sk){
   modal(`<div class="sh"><h2>＋ Add to the haul</h2><button class="btn sm ghost" onclick="closeModal()">Cancel</button></div>
     <div class="fld"><label>What</label><input id="ex-n" placeholder="Eggnog. Obviously."></div>
     <div class="f2"><div class="fld"><label>How much</label><input id="ex-q" placeholder="2 cartons"></div>
-    <div class="fld"><label>Where</label><select id="ex-s">${STORES.map(s=>`<option value="${s[0]}">${s[2]} ${s[1]}</option>`).join('')}</select></div></div>
+    <div class="fld"><label>Where</label><select id="ex-s">${STORES.map(s=>`<option value="${s[0]}" ${s[0]===(sk||'stater')?'selected':''}>${s[2]} ${s[1]}</option>`).join('')}</select></div></div>
     <div class="fld"><label>Aisle</label><select id="ex-a">${SECTIONS.map(s=>`<option ${s==='Other'?'selected':''}>${s}</option>`).join('')}</select></div>
     <button class="btn" onclick="saveExtra()">Add it</button>`);
   setTimeout(()=>$('#ex-n')&&$('#ex-n').focus(),50);
