@@ -229,7 +229,7 @@ ol.dir li{margin:0 0 10px}
 <div id="app"></div>
 <div id="modal-root"></div>
 <script>
-const FEAST_BUILD='2026-12-21-V10-LINEUP';
+const FEAST_BUILD='2026-12-21-V10-CHEESECAKE';
 const LS_KEY='feast_tracker_v2', LS_V1='feast_tracker_v1';
 
 /* ---------- helpers ---------- */
@@ -269,6 +269,8 @@ const BUILTIN_GUESS={
   'r-pastasalad':['Every amount: Miracle Whip, eggs, onion, sweet pickles','Chill time (2 hours)'],
   'r-pudding':['Layer order (cherry Jello on the bottom, vanilla pudding on top)','Box sizes: 6 oz Jello, 5.1 oz pudding, 3 cups milk, 2 cups water'],
   'r-mexgreen':['Mini marshmallows (2 cups)','Chill time (1 hour)'],
+  'r-minicheesecake':['How many it makes (24) and how many liners','Bake time if you do two batches in one muffin pan','How long to chill before serving'],
+  'r-cheesecake':['The day-before timing: when to start baking and set out the cream cheese'],
   'r-stuffing':['Water and butter per box (1½ cups water, 4 tbsp butter) — check the box'],
 };
 const tagOf=r=>(r&&r.tags&&r.tags[0])||'other';
@@ -646,8 +648,69 @@ const BUILTINS=[
       ST('mg-chill','Chill','rest',60,60,{handsOn:false}),
     ]},
   { id:'r-pumpkinpie',v:1,tags:['dessert'],name:'Pumpkin Pie',category:'Dessert',emoji:'🥧',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'pie',ovenSolo:false,readyOffset:0,notes:'Recipe shell — tap Edit to add ingredients, timing and directions (or flip on 🛒 Store-bought if you\'re buying it).',ingredients:[],directions:[],steps:[]},
-  { id:'r-minicheesecake',v:1,tags:['dessert'],name:'Mini Cheesecakes',category:'Dessert',emoji:'🧁',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'batch',ovenSolo:false,readyOffset:0,notes:'Recipe shell — tap Edit to add ingredients, timing and directions (or flip on 🛒 Store-bought if you\'re buying it).',ingredients:[],directions:[],steps:[]},
-  { id:'r-cheesecake',v:1,tags:['dessert'],name:'Cheesecake',category:'Dessert',emoji:'🍰',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'cheesecake',ovenSolo:false,readyOffset:0,notes:'Recipe shell — tap Edit to add ingredients, timing and directions (or flip on 🛒 Store-bought if you\'re buying it).',ingredients:[],directions:[],steps:[]},
+  { id:'r-cheesecake',v:2,tags:['dessert'],appliances:['mixer','oven','fridge'],name:'New York Cheesecake',category:'Dessert',emoji:'🍰',photo:'',
+    source:'https://www.allrecipes.com/recipe/135201/new-york-cheesecake/',rating:0,yieldQty:1,yieldUnit:'cheesecake',ovenSolo:false,readyOffset:0,
+    notes:'Needs at least 6 hours in the fridge, so the whole thing is scheduled the day before. Take the cream cheese and eggs out early so they\'re at room temperature. Needs a 9-inch springform pan.',
+    ingredients:[
+      I(1.5,'cup','Graham cracker crumbs','crust','Pantry'),
+      I(1/4,'cup','Granulated sugar','crust','Pantry',{pantry:true}),
+      I(1/3,'cup','Butter','melted — crust','Dairy & Eggs'),
+      I(24,'oz','Cream cheese','3 × 8 oz packages, room temp','Dairy & Eggs',{packSize:8,packUnit:'oz',packName:'package'}),
+      I(4,'each','Egg','room temp','Dairy & Eggs'),
+      I(1,'tbsp','Vanilla extract','filling','Spices',{pantry:true}),
+      I(1,'cup','Granulated sugar','filling','Pantry',{pantry:true}),
+      I(1,'tsp','Cream of tartar','','Spices',{pantry:true}),
+      I(1,'pint','Sour cream','topping','Dairy & Eggs'),
+      I(1,'tsp','Vanilla extract','topping','Spices',{pantry:true}),
+      I(1/2,'cup','Granulated sugar','topping','Pantry',{pantry:true}),
+    ],
+    directions:[
+      'Heat the oven to 350°F (175°C).',
+      'Mix the graham cracker crumbs, ¼ cup sugar and melted butter until evenly moistened. Press it into the bottom and about ½ inch up the sides of a 9-inch springform pan.',
+      'Beat the cream cheese with 1 cup sugar until smooth, then mix in the eggs, 1 tbsp vanilla and the cream of tartar. Pour over the crust.',
+      'Bake about 50 minutes, until the center is set. Let it sit on the counter 5 minutes.',
+      'Meanwhile, mix the sour cream, 1 tsp vanilla and ½ cup sugar until smooth. Pour it gently over the cheesecake, starting at the edge and working toward the center.',
+      'Bake 5 more minutes. Cool in the pan to room temperature, then refrigerate at least 6 hours before serving.',
+    ],
+    steps:[
+      ST('cc-soft','Set out cream cheese + eggs to warm up','other',2,2,{timing:'ahead',aheadDay:-1,aheadTime:'11:30',aheadMaxDays:3,handsOn:true,scales:false}),
+      ST('cc-make','Make the crust + beat the filling','prep',25,25,{timing:'ahead',aheadDay:-1,aheadTime:'12:45',aheadMaxDays:3,appliance:'mixer'}),
+      ST('cc-bake','Bake ~50 min, 5 min rest, topping, bake 5 more','oven',60,65,{timing:'ahead',aheadDay:-1,aheadTime:'13:15',aheadMaxDays:3,temp:350,handsOn:false,scales:false,note:'Preheat to 350°F first.'}),
+      ST('cc-chill','Cool to room temp, then fridge 6+ hours','rest',60,60,{timing:'ahead',aheadDay:-1,aheadTime:'14:25',aheadMaxDays:3,handsOn:false,scales:false,note:'Keeps a few days covered in the fridge.'}),
+      ST('cc-slice','Unmold and slice','prep',10,10,{scales:false}),
+    ]},
+  { id:'r-minicheesecake',v:2,tags:['dessert'],appliances:['mixer','oven','fridge'],name:'Mini New York Cheesecakes',category:'Dessert',emoji:'🧁',photo:'',
+    source:'https://www.allrecipes.com/recipe/135201/new-york-cheesecake/',rating:0,yieldQty:24,yieldUnit:'mini cheesecake',ovenSolo:false,readyOffset:0,
+    notes:'Same recipe as the big one, baked in a muffin pan with liners. Shorter bake: 13 min, then 5 more with the topping. The count (24), the liners and the 2-batch timing are my estimates. Scheduled the day before so they can chill.',
+    ingredients:[
+      I(1.5,'cup','Graham cracker crumbs','crust','Pantry'),
+      I(1/4,'cup','Granulated sugar','crust','Pantry',{pantry:true}),
+      I(1/3,'cup','Butter','melted — crust','Dairy & Eggs'),
+      I(24,'oz','Cream cheese','3 × 8 oz packages, room temp','Dairy & Eggs',{packSize:8,packUnit:'oz',packName:'package'}),
+      I(4,'each','Egg','room temp','Dairy & Eggs'),
+      I(1,'tbsp','Vanilla extract','filling','Spices',{pantry:true}),
+      I(1,'cup','Granulated sugar','filling','Pantry',{pantry:true}),
+      I(1,'tsp','Cream of tartar','','Spices',{pantry:true}),
+      I(1,'pint','Sour cream','topping','Dairy & Eggs'),
+      I(1,'tsp','Vanilla extract','topping','Spices',{pantry:true}),
+      I(1/2,'cup','Granulated sugar','topping','Pantry',{pantry:true}),
+      I(24,'each','Cupcake liners','foil or paper (⚠️ count)','Other'),
+    ],
+    directions:[
+      'Heat the oven to 350°F (175°C) and line a muffin pan with cupcake liners.',
+      'Mix the graham cracker crumbs, ¼ cup sugar and melted butter, then press a spoonful into the bottom of each liner.',
+      'Beat the cream cheese with 1 cup sugar until smooth, then mix in the eggs, 1 tbsp vanilla and the cream of tartar. Fill the liners about ¾ full.',
+      'Bake 13 minutes. Let them cool 5 minutes while you mix the sour cream, 1 tsp vanilla and ½ cup sugar.',
+      'Spoon a little topping onto each one and bake 5 more minutes.',
+      'Cool on a rack for 30 minutes, then refrigerate until cold. With one 12-cup pan, bake in two batches.',
+    ],
+    steps:[
+      ST('mc-soft','Set out cream cheese + eggs to warm up','other',2,2,{timing:'ahead',aheadDay:-1,aheadTime:'11:30',aheadMaxDays:3,handsOn:true,scales:false}),
+      ST('mc-make','Line the pan, crusts, beat the filling, fill liners','prep',25,30,{timing:'ahead',aheadDay:-1,aheadTime:'12:45',aheadMaxDays:3}),
+      ST('mc-bake','Bake 13 min, topping, 5 more (×2 batches)','oven',23,46,{timing:'ahead',aheadDay:-1,aheadTime:'13:15',aheadMaxDays:3,temp:350,handsOn:true,scales:false,note:'Preheat to 350°F first.'}),
+      ST('mc-chill','Cool 30 min on a rack, then fridge','rest',30,30,{timing:'ahead',aheadDay:-1,aheadTime:'14:05',aheadMaxDays:3,handsOn:false,scales:false}),
+      ST('mc-plate','Plate them','prep',5,5,{scales:false}),
+    ]},
   { id:'r-cookies',v:1,tags:['dessert'],name:'Random Cookies',category:'Dessert',emoji:'🍪',photo:'',source:'',rating:0,yieldQty:1,yieldUnit:'batch',ovenSolo:false,readyOffset:0,notes:'Recipe shell — tap Edit to add ingredients, timing and directions (or flip on 🛒 Store-bought if you\'re buying it).',ingredients:[],directions:[],steps:[]},
 ];
 const BUILTIN_TAGS={'r-potatoes':['side'],'r-turkey':['main'],'r-mash':['side'],'r-cinnamon':['dessert'],'r-greenbean':['side'],'r-mac':['side'],'r-dinnerrolls':['side']};
