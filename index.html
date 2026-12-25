@@ -223,13 +223,94 @@ ol.dir li{margin:0 0 10px}
 .pick{display:flex;align-items:center;gap:10px;padding:10px;border:2px solid var(--line);border-radius:14px;margin-bottom:8px;background:var(--card);cursor:pointer}
 .pick.on{border-color:var(--gravy);background:var(--butterlt)}
 @media (min-width:700px){ .hdr h1{font-size:30px} }
+#lay{display:none}
+@media (min-width:1000px){ #lay{display:block;color:#f5e6d3;font-size:14px;font-weight:700;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.12);white-space:nowrap} #lay:hover{background:rgba(255,255,255,.22)} }
+
+/* ---------- big screens (body.wide, 1000px and up; see isWide) ---------- */
+.wide{--side:176px}
+.wide .hdr{padding:12px 28px 12px calc(var(--side) + 28px)}
+.wide .hdr .top{max-width:none}
+.wide .tabs{position:fixed;inset:0 auto 0 0;width:var(--side);max-width:none;margin:0;flex-direction:column;gap:4px;padding:18px 12px;background:#3a2115;overflow:auto}
+.wide .tabs button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;font-size:16px;padding:9px 14px;border-radius:12px;background:none}
+.wide .tabs button:hover{background:rgba(255,255,255,.1)}
+.wide .tabs button.on{background:var(--butter)}
+.wide main{max-width:1560px;margin:0;padding:24px 28px 60px calc(var(--side) + 28px)}
+.wide button:focus-visible,.wide [tabindex]:focus-visible{outline:3px solid var(--butter);outline-offset:2px}
+.wide .modal{align-items:stretch;justify-content:flex-end}
+.wide .sheet{max-width:580px;max-height:none;border-radius:0;border-width:0 0 0 2px;padding:16px 24px 24px}
+.wide .sec-h:first-child{margin-top:0}
+.wide .pg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:0 24px;align-items:start;grid-template-rows:auto 1fr}
+.wide .pg>:nth-child(2){grid-column:2;grid-row:1/3}
+.wide .pg>:nth-child(3) .sec-h{margin-top:22px}
+.wide main[data-view=recipes]{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;align-items:stretch}
+.wide main[data-view=recipes]>*{grid-column:1/-1;margin:0!important}
+.wide main[data-view=recipes]>.dish{grid-column:auto}
+.wide main[data-view=recipes]>.dish:hover{background:var(--butterlt)}
+.wide .rg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:0 20px;align-items:start}
+.wide .hg{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:0 22px;align-items:start}
+.wide .hg .storehdr{margin-top:8px}
+.wide main[data-view=cook]{max-width:calc(var(--side) + 880px)}
+
+/* big-screen timeline */
+.t-days{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.t-day{text-align:left;padding:9px 18px 10px;border-radius:14px;border:2px solid var(--line);background:var(--card);min-width:176px;line-height:1.3}
+.t-day b{display:block;font-size:17px;color:var(--gravy)}
+.t-day span{font-size:14px;color:#765b4a}
+.t-day:hover{border-color:var(--gravy)}
+.t-day.on{background:var(--gravy);border-color:var(--gravy)} .t-day.on b{color:var(--butter)} .t-day.on span{color:#f5e6d3}
+.t-box{background:var(--card);border:2px solid var(--line);border-radius:16px;margin-bottom:18px;overflow:hidden}
+.t-hd{display:flex;align-items:center;flex-wrap:wrap;gap:6px 18px;padding:12px 18px}
+.t-hd h2{font-size:21px;color:var(--gravy);margin-right:auto}
+.t-key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;font-weight:600;color:#765b4a}
+.sw{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px;background:#b9a58f;flex:none}
+.sw.prep{background:var(--butter)}.sw.oven{background:var(--cran)}.sw.preheat{background:#f6a7b4}.sw.rest{background:var(--pickle)}.sw.stove{background:var(--plum)}.sw.pressure{background:#2f6f8f}.sw.slow{background:#8a5a2b}.sw.buffer{background:#c9a3c3}
+.c-row{display:grid;grid-template-columns:200px minmax(0,1fr);border-top:1px solid #f0e4cd}
+.c-row.hd{background:#fbf3e2}.c-row.ov{background:#fff3f2}
+.c-lb{padding:8px 12px 8px 18px;font-size:14px;font-weight:700;line-height:1.25;border-right:2px solid var(--line);display:flex;align-items:center;text-align:left;min-width:0}
+button.c-lb:hover{background:var(--butterlt)} .c-row.sel{background:var(--butterlt)}
+.c-tr{position:relative;margin:0 22px 0 8px}
+.c-t{position:absolute;top:0;bottom:0;border-left:1px solid #f0e4cd}
+.c-row.hd .c-t{border:0;font-size:13px;font-weight:700;color:#765b4a;padding-top:6px;transform:translateX(-50%);white-space:nowrap}
+.c-b{position:absolute;height:26px;border-radius:7px;border:1px solid rgba(0,0,0,.25);font-size:13px;font-weight:700;line-height:24px;text-align:left;container-type:inline-size;overflow:hidden;padding:0;z-index:1}
+.c-b>span{display:none;padding:0 7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@container (min-width:52px){.c-b>span{display:block}}
+.c-b:hover{outline:2px solid var(--gravy);z-index:3}
+.c-b.prep{background:var(--butter);color:var(--gravy)}.c-b.oven{background:var(--cran);color:#fff}.c-b.preheat{background:#f6a7b4;color:#5e0b1a}.c-b.rest{background:#3f7429;color:#fff}.c-b.stove{background:var(--plum);color:#fff}.c-b.pressure{background:#2f6f8f;color:#fff}.c-b.slow{background:#8a5a2b;color:#fff}.c-b.other{background:#d5c5b1;color:var(--gravy)}.c-b.buffer{background:#d9bcd4;color:#4a1a3e}
+.c-b.done{opacity:.35}
+.c-pin{position:absolute;height:24px;line-height:24px;font-size:13px;font-weight:700;white-space:nowrap;color:var(--plum);border-left:3px solid var(--plum);padding-left:6px;z-index:1}
+.c-pin.r{border-left:0;border-right:3px solid var(--plum);padding:0 6px 0 0;transform:translateX(-100%)}
+.c-now,.c-sv{position:absolute;top:0;bottom:0;width:2px;background:var(--cran);z-index:2;pointer-events:none}.c-sv{width:3px;background:var(--gravy)}
+.t-cols{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;align-items:start}
+.t-rail{position:sticky;top:92px;max-height:calc(100vh - 108px);overflow:auto}
+.t-rail .t-box{padding:14px 16px;font-size:15px}
+.t-rail h3{font-size:16px;color:var(--gravy);margin-bottom:8px}
+.t-f{display:flex;justify-content:space-between;gap:12px;padding:5px 0}.t-f b{text-align:right}
+.t-is{border-top:1px solid var(--line);padding:9px 0;font-size:14px;line-height:1.4}.t-is>b{display:block}.t-is b{color:var(--gravy)}.t-is.bad>b:first-child{color:#a3142c}
+.lk{color:#a3142c;font-weight:700;text-decoration:underline;text-underline-offset:2px;font-size:14px;padding:3px 0;margin-right:14px}
+.t-part{padding:7px 18px;background:#fbf3e2;font-size:14px;font-weight:800;color:var(--gravy2);border-top:1px solid var(--line)}
+.t-r{display:grid;grid-template-columns:32px 82px minmax(0,1.7fr) minmax(0,1fr) 128px 104px;gap:0 14px;align-items:start;padding:9px 18px;border-top:1px solid #f0e4cd;font-size:15px;scroll-margin-top:110px}
+.t-part+.t-r{border-top:0}
+.t-r .tm{font-weight:800;font-size:16px;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.t-r .nm{font-weight:700;font-size:16px;line-height:1.35}
+.t-r .no,.t-r .to{font-size:14px;color:#765b4a;line-height:1.4}
+.t-r .to{white-space:nowrap}
+.t-r .ck{width:26px;height:26px;border-width:2px}
+.t-r>:not(.ck){padding-top:2px}
+.t-r.th{font-size:13px;font-weight:700;color:#765b4a;padding-block:5px;background:var(--card)}.t-r.th>*{font-size:13px!important;font-weight:700!important}
+.t-r:not(.th):hover{background:#fff8e4}
+.t-r.done>:not(.ck){opacity:.5}.t-r.done .nm{text-decoration:line-through}
+.t-r.ev{background:#f8f0f7}.t-r.ev .nm{color:var(--plum)}
+.t-r.sv,.t-r.sv:hover{background:var(--gravy);color:var(--butter)}.t-r.sv .nm{font-family:var(--disp);font-weight:400;font-size:20px}
+.t-r.hit{animation:hit 1.6s}@keyframes hit{0%,60%{background:var(--butter)}}
+@media (max-width:1319px){.t-cols{grid-template-columns:1fr}.t-rail{position:static;max-height:none;order:-1;display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}.c-row{grid-template-columns:170px minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.t-r.hit{animation:none;background:var(--butter)}}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <div id="modal-root"></div>
 <script>
-const FEAST_BUILD='2026-12-21-V11-ADDITEM';
+const FEAST_BUILD='2026-12-24-V12-DESKTOP';
 const LS_KEY='feast_tracker_v2', LS_V1='feast_tracker_v1';
 
 /* ---------- helpers ---------- */
@@ -1030,21 +1111,29 @@ function syncConnect(){
 function syncDisconnect(){ if(!confirm('Stop syncing this phone? Your data stays here.'))return; if(SYNC.ref)SYNC.ref.off(); SYNC.ref=null; SYNC.code=''; localStorage.removeItem('feast_sync_code'); syncSet('off'); openSync(); }
 
 /* ---------- shell ---------- */
+/* Big screens get a side menu, columns and their own timeline. "One column" turns it off on that device only (never synced). */
+const roomy=matchMedia('(min-width:1000px)');
+let oneCol=false; try{ oneCol=localStorage.getItem('feast_layout')==='one'; }catch(e){}
+const isWide=()=>roomy.matches&&!oneCol;
+roomy.addEventListener('change',()=>render());
+function togLayout(){ oneCol=!oneCol; try{ localStorage.setItem('feast_layout',oneCol?'one':''); }catch(e){} render(); }
 const TABS=[['plan','📋','Plan'],['timeline','🗓️','Timeline'],['recipes','📖','Recipes'],['store','🛒','Haul'],['cook','🔥','Go Time']];
 function countdownHTML(){ const f=F(), serve=parseLocal(f.serveAt), left=serve-Date.now();
   return left>0?`<b>${fmtCountdown(left)}</b><span>till gluttony</span>`:(left>-4*HR?`<b>NOW</b><span>loosen belts</span>`:`<b>Done</b><span>nap time</span>`); }
 function render(){ const _y=window.scrollY; renderInner(); if(Math.abs(window.scrollY-_y)>2)window.scrollTo(0,_y); }
 function renderInner(){
   const tab=S.ui.tab||'plan', f=F(), serve=parseLocal(f.serveAt);
-  const view=tab==='plan'?viewPlan():tab==='timeline'?viewTimeline():tab==='recipes'?viewRecipes():tab==='store'?viewStore():tab==='cook'?viewCook():viewRecipe(tab);
+  document.body.classList.toggle('wide',isWide());
+  const view=tab==='plan'?viewPlan():tab==='timeline'?(isWide()?viewTimelineWide():viewTimeline()):tab==='recipes'?viewRecipes():tab==='store'?viewStore():tab==='cook'?viewCook():viewRecipe(tab);
   $('#app').innerHTML=`
     <header class="hdr">
       <div class="top"><div class="t"><h1>${esc(f.name)}</h1><div class="sub">🍽️ ${fmtShortDay(serve)} · ${fmtTime(serve)} · ${headcount(f)} mouths</div></div>
+      <button id="lay" onclick="togLayout()">${isWide()?'One column':'Spread out'}</button>
       <button onclick="openSync()" aria-label="Sync" style="position:relative;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.12);font-size:18px;flex:none">☁️<span id="syncdot" style="position:absolute;right:3px;bottom:3px;width:11px;height:11px;border-radius:50%;border:2px solid var(--gravy);background:${syncColor()}"></span></button>
       <div class="cd" id="cdown">${countdownHTML()}</div></div>
       <nav class="tabs">${TABS.map(([k,i,l])=>`<button class="${tab===k||(k==='recipes'&&tab.startsWith('recipe:'))?'on':''}" onclick="go('${k}')"><span style="font-size:19px">${i}</span>${l}</button>`).join('')}</nav>
     </header>
-    <main>${view}</main>`;
+    <main data-view="${tab.split(':')[0]}">${view}</main>`;
 }
 function go(t){ S.ui.tab=t; save(); renderInner(); window.scrollTo(0,0); }
 function isEditing(){ const a=document.activeElement; return !!(a&&a.closest&&a.closest('#app')&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&!/checkbox|radio|file|button/.test(a.type)))); }
@@ -1179,7 +1268,7 @@ async function shareMenu(){
 function viewPlan(){
   const f=F(), serve=parseLocal(f.serveAt), hc=headcount(f), D=dishCtx(f);
   const others=f.guests.filter(g=>!g.host);
-  return `
+  return `<div class="pg"><div>
   ${secHdr('when','The when',isCol('when')?`${fmtShortDay(serve)} · ${fmtTime(serve)}`:'')}
   ${isCol('when')?'':`<div class="card hero-plan">
     <div class="row wrap" style="margin-bottom:10px"><select style="flex:1;min-width:150px;font-weight:800" onchange="S.cur=this.value;rerender()">${S.feasts.map(x=>`<option value="${x.id}" ${x.id===f.id?'selected':''}>${esc(x.name)} — ${fmtShortDay(parseLocal(x.serveAt))}</option>`).join('')}</select>
@@ -1201,13 +1290,13 @@ function viewPlan(){
       ${others.length?`<span class="grow"></span><span class="small muted">Everyone arrives at</span><input id="allarr" type="time" style="width:150px" value="${toTime(serve-HR)}"><button class="btn sm gravy" onclick="setAllArrive()">Apply to all</button>`:''}</div>
   </div>`}
 
-  ${secHdr('menu','On the menu',`${D.length} item${D.length===1?'':'s'}`)}
+  </div><div>${secHdr('menu','On the menu',`${D.length} item${D.length===1?'':'s'}`)}
   ${isCol('menu')?'':`<div class="card">
     ${D.length?(()=>{ const g={}; for(const d of D){const t=d.r?tagOf(d.r):(d.m.tag||'other'); (g[t]=g[t]||[]).push(d);} return [...TAGS.map(t=>t[0]),'other'].filter(t=>g[t]).map(t=>{const T=TAGS.find(x=>x[0]===t)||['other','🎁','Other'];return `<div class="aisle" style="margin-top:10px">${T[1]} ${T[2]}</div>${g[t].map(menuItemHTML).join('')}`;}).join(''); })():`<div class="empty"><div class="big">🍽️</div>The table is tragically empty.<br>Add something buttery.</div>`}
     <div class="row wrap" style="margin-top:12px"><button class="btn sm" onclick="openPicker()">＋ From our recipes</button><button class="btn sm ghost" onclick="addBrought()">🎁 A guest is bringing…</button><button class="btn sm ghost" onclick="writeIn('')">✍️ Write in an item</button></div>
     ${D.length?`<button class="btn butter" style="margin-top:14px;width:100%;justify-content:center" onclick="shareMenu()">📸 Share the menu with guests</button>`:''}
   </div>`}
-  ${damageReport(f)}
+  </div><div>${damageReport(f)}</div></div>
   <div class="ver">Build ${FEAST_BUILD} · <a href="#" onclick="openBackup();return false">Backup</a></div>`;
 }
 function menuItemHTML(D){
@@ -1421,6 +1510,111 @@ function viewTimeline(){
         <div class="card">${list.map(x=>x.h).join('')}${isServe?`<div class="servebar"><span>🍽️ Dig in</span><span>${fmtTime(serve)}</span></div>`:''}</div>`; }).join('')}
     <div class="ver">Build ${FEAST_BUILD}</div>`;
 }
+/* ---------- big-screen timeline: one day at a time, a chart that always fits, one line per step ---------- */
+const KIND_NAME={prep:'Prep',oven:'Oven',preheat:'Preheat',stove:'Stove',rest:'Rest / chill',pressure:'Instant Pot',slow:'Crock pot',buffer:'Guest dish heat-up',other:'Other'};
+function whereLabel(it){
+  const s=it.step, hot=s.kind==='oven'||s.kind==='preheat', busy=s.handsOn?'Hands-on':'Hands-off';
+  if(it.blockRow)return `<span class="sw prep"></span>All in one go`;
+  const w=hot?`Oven${s.temp?' '+s.temp+'°':''}`:({stove:'Stove',pressure:'Instant Pot',slow:'Crock pot'}[s.kind]||'');
+  return `<span class="sw ${kindClass(s)}"></span>${w||busy}${w&&s.handsOn?'<div class="no">Hands-on</div>':''}`;
+}
+function tlDays(sch,f){
+  const g={}, add=(t,o)=>{ const k=dayKey(t); (g[k]=g[k]||[]).push(Object.assign({t},o)); };
+  g[dayKey(sch.serve)]=[];
+  for(const it of sch.items)if(!it.hidden)add(it.start,{it});
+  for(const a of arrivals(f))add(a.at,{ev:1,short:a.g.name||'Guest',name:`🚪 ${a.g.name||'Guest'}${a.g.count>1?` + ${a.g.count-1}`:''} arrive${a.g.count>1?'':'s'}`,note:dishCtx(f).filter(D=>D.m.broughtBy===a.g.id).map(D=>D.name).join(', ').replace(/^(?=.)/,'🎁 Bringing ')});
+  for(const p of pickups(f))add(p.at,{ev:1,short:`Pick up ${p.r.name}`,name:`🚗 Pick up the ${p.r.name}`,note:qtyText(p.m.batch,p.r.yieldUnit)+(p.m.pickupNote?' · '+p.m.pickupNote:'')});
+  for(const t of storeTrips(f))add(t.at,{ev:1,short:`${t.name} run`,name:`🛒 ${t.name} run`,note:`${t.n} item${t.n===1?'':'s'} on the haul list`});
+  add(sch.serve,{sv:1});
+  for(const k in g)g[k].sort((a,b)=>a.t-b.t||(a.sv?1:0)-(b.sv?1:0));
+  return g;
+}
+function tlPick(keys,serveKey){ if(keys.includes(S.ui.tlDay))return S.ui.tlDay; const t=dayKey(Date.now()); return keys.find(k=>k>=t)||serveKey; }
+function tlSet(k,v){ S.ui[k]=v; if(k==='tlDay')S.ui.tlDish=''; save(); render(); }
+function tlJump(key){
+  let el=[...document.querySelectorAll('.t-r')].find(e=>e.dataset.k===key);
+  if(!el){ const it=schedule(F()).items.find(i=>i.key===key); if(!it)return; S.ui.tlDay=dayKey(it.start); S.ui.tlDish=''; S.ui.tlHide=false; save(); render(); el=[...document.querySelectorAll('.t-r')].find(e=>e.dataset.k===key); if(!el)return; }
+  el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
+}
+function chartHTML(sch,f,k,evs){
+  const d0=parseLocal(k+'T00:00'), d1=new Date(d0); d1.setDate(d1.getDate()+1); const dEnd=d1.getTime();
+  const its=sch.items.filter(i=>!i.blockRow&&i.start<dEnd&&i.end>d0), pins=evs.filter(e=>e.ev), sv=evs.find(e=>e.sv);
+  if(!its.length)return '';
+  const pts=[...its.flatMap(i=>[i.start,i.end]),...evs.map(e=>e.t)];
+  const lo=Math.max(d0,Math.floor(Math.min(...pts)/HR)*HR), hi=Math.min(dEnd,Math.max(lo+3*HR,Math.ceil(Math.max(...pts)/HR)*HR)), span=hi-lo;
+  const pc=t=>((Math.max(lo,Math.min(hi,t))-lo)/span*100).toFixed(3);
+  const every=span>13*HR?2:1; let ticks='',hours='';
+  for(let t=lo,n=0;t<=hi;t+=HR,n++){ if(n%every)continue; const h=new Date(t).getHours(); ticks+=`<i class="c-t" style="left:${pc(t)}%"></i>`; hours+=`<i class="c-t" style="left:${pc(t)}%;font-style:normal">${h%12||12} ${h>=12?'PM':'AM'}</i>`; }
+  const lines=`${sv?`<i class="c-sv" style="left:${pc(sv.t)}%"></i>`:''}<i class="c-now" data-lo="${lo}" data-hi="${hi}" style="left:${pc(Date.now())}%;${Date.now()>lo&&Date.now()<hi?'':'display:none'}"></i>`;
+  const row=(lb,n,inner,cls='')=>`<div class="c-row ${cls}">${lb}<div class="c-tr" style="min-height:${n*30+8}px">${ticks}${inner}${lines}</div></div>`;
+  // overlapping things in a lane drop to a second line instead of hiding each other
+  const pack=(list,s,e)=>{ const ends=[]; return [list.map(x=>{ let n=ends.findIndex(z=>z<=s(x)); if(n<0)n=ends.length; ends[n]=e(x); return {x,n}; }),()=>ends.length]; };
+  const bars=(list,label)=>{ const [ps,n]=pack(list,i=>i.start,i=>i.end); return [n(),ps.map(({x:i,n})=>{ const L=pc(i.start), W=Math.max(.5,pc(i.end)-L);
+    return `<button class="c-b ${kindClass(i.step)} ${f.done[i.blockKey||i.key]?'done':''}" style="left:${L}%;width:${W}%;top:${n*30+6}px" title="${esc(i.step.name)} · ${esc(i.D.name)} · ${fmtTime(i.start)} to ${fmtTime(i.end)}" onclick="tlJump('${jsq(i.blockKey||i.key)}')"><span>${esc(label(i))}</span></button>`; }).join('')]; };
+  let h=`<div class="c-row hd"><div class="c-lb"></div><div class="c-tr" style="height:32px">${hours}</div></div>`;
+  if(pins.length){ const wd=span*.17, [ps,n]=pack(pins,p=>pc(p.t)>82?p.t-wd:p.t,p=>pc(p.t)>82?p.t+1:p.t+wd);
+    h+=row('<div class="c-lb">🚗 Comings & goings</div>',n(),ps.map(({x:p,n})=>`<span class="c-pin ${pc(p.t)>82?'r':''}" style="left:${pc(p.t)}%;top:${n*30+7}px" title="${fmtTime(p.t)}">${esc(p.short)}</span>`).join('')); }
+  const ov=its.filter(i=>i.step.kind==='oven'||i.step.kind==='preheat');
+  if(ov.length){ const [n,b]=bars(ov,i=>(i.step.temp?i.step.temp+'° ':'')+(i.step.kind==='preheat'?'preheat':i.D.name)); h+=row('<div class="c-lb">🔥 What\'s in the oven</div>',n,b,'ov'); }
+  const lanes=new Map(); for(const i of its){ if(!lanes.has(i.D.id))lanes.set(i.D.id,[]); lanes.get(i.D.id).push(i); }
+  for(const [id,l] of lanes){ const [n,b]=bars(l,i=>i.step.kind==='preheat'?'Preheat':i.step.name), on=S.ui.tlDish===id;
+    h+=row(`<button class="c-lb" aria-pressed="${on}" title="Show only this dish in the list" onclick="tlSet('tlDish','${on?'':jsq(id)}')"><span>${emo(l[0].D.emoji)} ${esc(l[0].D.name)}</span></button>`,n,b,on?'sel':''); }
+  const kinds=[...new Set(its.map(i=>kindClass(i.step)))];
+  return `<div class="t-box"><div class="t-hd"><h2>The day at a glance</h2><div class="t-key">${kinds.map(c=>`<span><i class="sw ${c}"></i>${KIND_NAME[c]}</span>`).join('')}</div></div>${h}</div>`;
+}
+function tlRow(e,f){
+  const tm=`<div class="tm">${fmtTime(e.t)}</div>`;
+  if(e.sv)return `<div class="t-r sv"><span></span>${tm}<div class="nm">🍽️ Dig in</div></div>`;
+  if(e.ev)return `<div class="t-r ev"><span></span>${tm}<div><div class="nm">${esc(e.name)}</div>${e.note?`<div class="no">${esc(e.note)}</div>`:''}</div></div>`;
+  const it=e.it, s=it.step, done=!!f.done[it.key];
+  return `<div class="t-r ${done?'done':''}" data-k="${esc(it.key)}"><button class="ck ${done?'on':''}" onclick="toggleDone('${jsq(it.key)}')" aria-pressed="${done}" aria-label="Done: ${esc(s.name)}">${done?'✓':''}</button>${tm}
+    <div><div class="nm">${esc(s.name)}</div>${s.note?`<div class="no">${esc(s.note)}</div>`:''}
+      ${it.blockRow?`<details class="no"><summary>${s.blockSteps.length} steps</summary>${s.blockSteps.map((n,i)=>`<div>${i+1}. ${esc(n)}</div>`).join('')}</details>`:''}
+      ${it.checkAt?`<div class="no">⏰ Peek at ${fmtTime(it.checkAt)}, might be done early</div>`:''}
+      ${it.ahead?`<button class="lk" onclick="openWhen('${jsq(it.key)}')">${it.overridden?'Change time':'Pick a different time'}</button>`:''}</div>
+    <div>${emo(it.D.emoji)} ${esc(it.D.name)}${s.buffer&&it.D.guest?`<div class="no">${esc(it.D.guest.name)} brings it</div>`:''}</div>
+    <div>${whereLabel(it)}</div>
+    <div>${it.dMin<it.dMax?(it.dMax<60?it.dMin:fmtDur(it.dMin))+'–'+fmtDur(it.dMax):fmtDur(it.dMax)}<div class="to">to ${fmtTime(it.end)}</div></div></div>`;
+}
+function headsUpHTML(sch,f){
+  const {issues,ignoredN}=sch, autoOn=f.menu.some(m=>m._auto), nOven=issues.filter(i=>/Oven brawl/.test(i.msg)).length;
+  if(!f.menu.length)return '';
+  const list=[...issues.filter(i=>!/Oven brawl/.test(i.msg)),...issues.filter(i=>/Oven brawl/.test(i.msg))], open=S.ui.tlIssues, show=open?list:list.slice(0,3);
+  return `<div class="t-box"><h3>${issues.length?`Heads up (${issues.length})`:'✅ Smooth as gravy'}</h3>
+    ${issues.length?'':`<div>No oven fights, nothing late. ${fmtTime(sch.serve)} is a go.</div>`}
+    ${nOven?`<div style="margin-bottom:12px"><div style="margin-bottom:8px">${nOven} oven clash${nOven>1?'es':''}. I can line the dishes up one after another so they don't overlap.</div><button class="btn sm" onclick="autoArrange()">🧩 Line up the oven</button></div>`:''}
+    ${show.map(i=>`<div class="t-is ${i.lvl}">${i.msg}<div>${i.key?`<button class="lk" onclick="openWhen('${jsq(i.key)}')">Fix the time</button>`:''}${i.ignoreKey?`<button class="lk" onclick="ignoreIssue('${jsq(i.ignoreKey)}')">Ignore</button>`:''}</div></div>`).join('')}
+    ${list.length>3?`<button class="btn xs ghost" style="margin-top:6px" onclick="tlSet('tlIssues',${!open})">${open?'Show fewer':`Show all ${list.length}`}</button>`:''}
+    ${autoOn?`<div class="t-is">🧩 Oven lined up for you <button class="lk" onclick="undoArrange()">Undo</button></div>`:''}
+    ${ignoredN?`<div class="t-is">${ignoredN} ignored <button class="lk" onclick="F().ignored={};rerender()">Show again</button></div>`:''}</div>`;
+}
+function viewTimelineWide(){
+  const f=F(), sch=schedule(f), days=tlDays(sch,f), keys=Object.keys(days).sort(), sk=dayKey(sch.serve), k=tlPick(keys,sk), today=dayKey(Date.now());
+  const evs=days[k], steps=evs.filter(e=>e.it), nd=steps.filter(e=>f.done[e.it.key]).length;
+  const dish=steps.some(e=>e.it.D.id===S.ui.tlDish)?S.ui.tlDish:'', hide=!!S.ui.tlHide;
+  const list=evs.filter(e=>e.it?(!dish||e.it.D.id===dish)&&!(hide&&f.done[e.it.key]):(e.sv||!dish));
+  const part=t=>{ const h=new Date(t).getHours(); return h<12?'Morning':h<17?'Afternoon':'Evening'; };
+  let rows='',last=''; for(const e of list){ const p=part(e.t); if(p!==last){ rows+=`<div class="t-part">${p}</div>`; last=p; } rows+=tlRow(e,f); }
+  const all=sch.items.filter(i=>!i.blockRow&&dayKey(i.start)===k), ov=all.filter(i=>i.step.kind==='oven'||i.step.kind==='preheat');
+  const nextUp=steps.find(e=>!f.done[e.it.key]&&e.it.end>Date.now()), dn=dish&&steps.find(e=>e.it.D.id===dish).it.D.name;
+  return `<div class="t-days">${keys.map(d=>{ const st=days[d].filter(e=>e.it), dd=st.filter(e=>f.done[e.it.key]).length;
+      return `<button class="t-day ${d===k?'on':''}" aria-pressed="${d===k}" onclick="tlSet('tlDay','${d}')"><b>${fmtShortDay(parseLocal(d))}${d===today?' · Today':''}</b><span>${d===sk?'Feast day':'Prep day'}${st.length?` · ${dd} of ${st.length} done`:''}</span></button>`; }).join('')}</div>
+    ${chartHTML(sch,f,k,evs)}
+    <div class="t-cols"><div class="t-box"><div class="t-hd"><h2>${dish?esc(dn):fmtDay(parseLocal(k))}</h2>
+        ${dish?`<button class="btn xs ghost" onclick="tlSet('tlDish','')">Show every dish</button>`:''}
+        ${nd?`<button class="btn xs ghost" onclick="tlSet('tlHide',${!hide})">${hide?`Show ${nd} finished`:'Hide finished'}</button>`:''}</div>
+      ${steps.length?`<div class="t-r th"><span></span><span class="tm">Start</span><span>What to do</span><span>Dish</span><span>Where</span><span>Takes</span></div>`:''}
+      ${rows||'<div class="empty">Everything here is done.</div>'}</div>
+    <div class="t-rail">${steps.length?`<div class="t-box"><h3>${d0Label(k,sk)}</h3>
+        <div class="t-f"><span>First step</span><b>${fmtTime(steps[0].t)}</b></div>
+        ${ov.length?`<div class="t-f"><span>Oven in use</span><b>${fmtTime(Math.min(...ov.map(i=>i.start)))} to ${fmtTime(Math.max(...ov.map(i=>i.end)))}</b></div>`:''}
+        <div class="t-f"><span>Checked off</span><b>${nd} of ${steps.length}</b></div><div class="prog" style="margin-top:6px"><i style="width:${Math.round(nd/steps.length*100)}%"></i></div>
+        ${nextUp?`<button class="lk" style="margin-top:10px;text-align:left" onclick="tlJump('${jsq(nextUp.it.key)}')">Next: ${esc(nextUp.it.step.name)}, ${fmtTime(nextUp.t)}</button>`:''}</div>`:''}
+      ${headsUpHTML(sch,f)}</div></div>
+    <div class="ver">Build ${FEAST_BUILD}</div>`;
+}
+const d0Label=(k,sk)=>k===sk?'Feast day':'Prep day';
 function toggleDone(k){ const f=F(); f.done[k]=!f.done[k]; rerender(); }
 
 /* ---------- RECIPES ---------- */
@@ -1455,9 +1649,9 @@ function viewRecipe(tab){
     ${(r.appliances||[]).length?`<span class="k">Uses</span><span style="display:flex;flex-wrap:wrap;gap:4px">${applChips(r)}</span>`:''}</div>
   ${(r.needsCheck||[]).length?`<div class="banner warn"><b>⚠️ Claude guessed on this one — check:</b>${r.needsCheck.map(x=>`<div style="margin-top:3px">• ${esc(x)}</div>`).join('')}<div class="row wrap" style="margin-top:8px;gap:6px"><button class="btn xs gravy" onclick="editRecipe('${r.id}')">✏️ Fix it</button><button class="btn xs ghost" onclick="ackGuess('${r.id}')">✓ Looks right</button></div></div>`:''}
   ${r.notes?`<div class="card flat small" style="background:var(--butterlt)">📝 ${esc(r.notes)}</div>`:''}
-  <div class="card sec"><h3>Ingredients</h3>${r.ingredients.map(i=>{const q=i.qty==null?null:i.qty*batch; return `<div class="ing"><div class="q">${q==null?'—':esc(qtyText(q,i.unit))}</div><div class="grow">${esc(i.name)}${i.prep?`<span class="muted">, ${esc(i.prep)}</span>`:''}${i.optional?' <span class="pill">optional</span>':''}</div><span class="tiny muted">${i.skip?'not on list':i.pantry?'pantry':esc(storeName(i.store))}</span></div>`;}).join('')}</div>
-  <div class="card sec"><h3>Timing</h3>${r.steps.map(s=>`<div class="ing"><div class="q" style="font-weight:700">${stepDur(s,D,'min')<stepDur(s,D,'max')?fmtDur(stepDur(s,D,'min'))+'–'+fmtDur(stepDur(s,D,'max')):fmtDur(stepDur(s,D,'max'))}</div><div>${esc(s.name)}<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px">${s.timing==='ahead'?'<span class="chip ahead">📅 Do ahead</span>':''}${s.timing==='parallel'?'<span class="chip">↔ Alongside previous</span>':''}${s.temp?`<span class="chip oven">🔥 ${s.temp}°</span>`:''}${s.handsOn?'<span class="chip hand">🙌</span>':'<span class="chip off">⏳</span>'}</div></div></div>`).join('')}</div>
-  <div class="card sec"><h3>Directions</h3><ol class="dir">${r.directions.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`;
+  <div class="rg"><div><div class="card sec"><h3>Ingredients</h3>${r.ingredients.map(i=>{const q=i.qty==null?null:i.qty*batch; return `<div class="ing"><div class="q">${q==null?'—':esc(qtyText(q,i.unit))}</div><div class="grow">${esc(i.name)}${i.prep?`<span class="muted">, ${esc(i.prep)}</span>`:''}${i.optional?' <span class="pill">optional</span>':''}</div><span class="tiny muted">${i.skip?'not on list':i.pantry?'pantry':esc(storeName(i.store))}</span></div>`;}).join('')}</div>
+  </div><div><div class="card sec"><h3>Timing</h3>${r.steps.map(s=>`<div class="ing"><div class="q" style="font-weight:700">${stepDur(s,D,'min')<stepDur(s,D,'max')?fmtDur(stepDur(s,D,'min'))+'–'+fmtDur(stepDur(s,D,'max')):fmtDur(stepDur(s,D,'max'))}</div><div>${esc(s.name)}<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px">${s.timing==='ahead'?'<span class="chip ahead">📅 Do ahead</span>':''}${s.timing==='parallel'?'<span class="chip">↔ Alongside previous</span>':''}${s.temp?`<span class="chip oven">🔥 ${s.temp}°</span>`:''}${s.handsOn?'<span class="chip hand">🙌</span>':'<span class="chip off">⏳</span>'}</div></div></div>`).join('')}</div>
+  <div class="card sec"><h3>Directions</h3><ol class="dir">${r.directions.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div></div></div>`;
 }
 
 /* ---------- STORE (Haul) ---------- */
@@ -1515,18 +1709,21 @@ function viewStore(){
     <button class="btn xs ghost" onclick="resetGot()">Uncheck all</button></div>
     <div class="row wrap" style="margin-top:10px;gap:8px"><button class="btn sm" onclick="addExtra()">＋ Add an item</button><button class="btn sm butter" onclick="copyHaul('')">📋 Copy for Notes</button></div><div class="prog" style="margin-top:10px"><i style="width:${pct}%"></i></div>
     <div class="small muted" style="margin-top:8px">Tap an amount to change it · tap a name to see which dishes need it, or to 🗑 skip it</div></div>`;
+  html+='<div class="hg">';
   for(const [sk,sn,se,sc] of STORES){
     const items=buy.filter(m=>m.store===sk);
-    html+=`<div class="storehdr"><div class="logo" style="background:${sc}">${se}</div><h2>${sn}</h2><span class="pill">${items.filter(m=>!f.store.got[m.key]).length} left</span>${items.length?`<button class="btn xs ghost" onclick="copyHaul('${sk}')" aria-label="Copy ${sn} list">📋</button>`:''}</div>`;
+    html+=`<div><div class="storehdr"><div class="logo" style="background:${sc}">${se}</div><h2>${sn}</h2><span class="pill">${items.filter(m=>!f.store.got[m.key]).length} left</span>${items.length?`<button class="btn xs ghost" onclick="copyHaul('${sk}')" aria-label="Copy ${sn} list">📋</button>`:''}</div>`;
     if(items.length)html+=`<div class="row" style="margin:-2px 4px 8px;gap:8px"><span class="small muted" style="white-space:nowrap">🚗 Going</span><input type="datetime-local" style="flex:1;min-width:0;padding:5px 8px" value="${esc((f.store.trips||{})[sk]||'')}" onchange="setTrip('${sk}',this.value)">${(f.store.trips||{})[sk]?`<button class="x" onclick="setTrip('${sk}','')" aria-label="Clear">✕</button>`:''}</div>`;
     if(!items.length){ html+=`<div class="card flat small muted row"><span class="grow">Nothing here yet.</span><button class="btn xs ghost" onclick="addExtra('${sk}')">＋ Add</button></div>`; }
     else { const bySec={}; for(const m of items)(bySec[m.section]=bySec[m.section]||[]).push(m);
       const order=[...SECTIONS,...Object.keys(bySec).filter(s=>!SECTIONS.includes(s))];
       html+=`<div class="card" style="padding:4px 14px 8px">${order.filter(s=>bySec[s]).map(s=>`<div class="aisle">${esc(s)}</div>${bySec[s].sort((a,b)=>a.name.localeCompare(b.name)).map(storeItem).join('')}`).join('')}<div style="padding-top:8px"><button class="btn xs ghost" onclick="addExtra('${sk}')">＋ Add to ${sn}</button></div></div>`; }
+    html+='</div>';
   }
-  if(pantry.length)html+=`<div class="storehdr"><div class="logo" style="background:var(--butter)">🫙</div><h2>Check the pantry first</h2></div><div class="card" style="padding:4px 14px 8px">${pantry.sort((a,b)=>a.name.localeCompare(b.name)).map(storeItem).join('')}</div>`;
-  if(skipped.length)html+=`<div class="storehdr"><div class="logo" style="background:#e6dccb">🚫</div><h2>Skipping this time</h2><span class="pill">${skipped.length}</span></div>
-    <div class="card flat" style="padding:4px 14px 8px">${skipped.sort((a,b)=>a.name.localeCompare(b.name)).map(m=>`<div class="ing" style="align-items:center"><div class="grow" style="color:var(--mute);text-decoration:line-through">${esc(m.name)} <span class="tiny">${esc(m.amt||'')}</span></div><button class="btn xs ghost" onclick="unskip('${jsq(m.key)}')">↺ Put back</button></div>`).join('')}</div>`;
+  if(pantry.length)html+=`<div><div class="storehdr"><div class="logo" style="background:var(--butter)">🫙</div><h2>Check the pantry first</h2></div><div class="card" style="padding:4px 14px 8px">${pantry.sort((a,b)=>a.name.localeCompare(b.name)).map(storeItem).join('')}</div></div>`;
+  if(skipped.length)html+=`<div><div class="storehdr"><div class="logo" style="background:#e6dccb">🚫</div><h2>Skipping this time</h2><span class="pill">${skipped.length}</span></div>
+    <div class="card flat" style="padding:4px 14px 8px">${skipped.sort((a,b)=>a.name.localeCompare(b.name)).map(m=>`<div class="ing" style="align-items:center"><div class="grow" style="color:var(--mute);text-decoration:line-through">${esc(m.name)} <span class="tiny">${esc(m.amt||'')}</span></div><button class="btn xs ghost" onclick="unskip('${jsq(m.key)}')">↺ Put back</button></div>`).join('')}</div></div>`;
+  html+='</div>';
   return html;
 }
 function storeItem(m){
@@ -1727,7 +1924,8 @@ function guessSection(n){ n=n.toLowerCase();
 save(); render(); syncInit();
 setInterval(()=>{ const c=$('#cdown'); if(c)c.innerHTML=countdownHTML();
   const busy=$('.modal')||(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName));
-  if(S.ui.tab==='cook'&&!busy)render(); },30000);
+  if(S.ui.tab==='cook'&&!busy)render();
+  document.querySelectorAll('.c-now').forEach(e=>{ const lo=+e.dataset.lo,hi=+e.dataset.hi,n=Date.now(); e.style.display=n>lo&&n<hi?'':'none'; e.style.left=(n-lo)/(hi-lo)*100+'%'; }); },30000);
 if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}); }
 // Update check: the home-screen app often resumes without reloading, so look for a newer build whenever it comes back to the front.
 async function checkForUpdate(){
