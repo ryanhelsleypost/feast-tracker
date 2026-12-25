@@ -277,6 +277,17 @@ button.c-lb:hover{background:var(--butterlt)} .c-row.sel{background:var(--butter
 .c-b:hover{outline:2px solid var(--gravy);z-index:3}
 .c-b.prep{background:var(--butter);color:var(--gravy)}.c-b.oven{background:var(--cran);color:#fff}.c-b.preheat{background:#f6a7b4;color:#5e0b1a}.c-b.rest{background:#3f7429;color:#fff}.c-b.stove{background:var(--plum);color:#fff}.c-b.pressure{background:#2f6f8f;color:#fff}.c-b.slow{background:#8a5a2b;color:#fff}.c-b.other{background:#d5c5b1;color:var(--gravy)}.c-b.buffer{background:#d9bcd4;color:#4a1a3e}
 .c-b.done{opacity:.35}
+.c-b{cursor:grab;user-select:none}.c-b.drag{cursor:grabbing;opacity:.9;z-index:9;box-shadow:0 6px 16px rgba(43,26,18,.4)}
+#chart .no{font-size:14px;color:#765b4a;flex:1}#chart .t-hd h2{margin-right:0}
+.wide main[data-view=timeline]{max-width:2200px}
+#dragtip{position:fixed;z-index:60;background:var(--gravy);color:var(--butter);font-weight:800;font-size:15px;padding:6px 12px;border-radius:10px;pointer-events:none;transform:translate(-50%,-100%);white-space:nowrap}
+#pop{position:absolute;z-index:30;width:350px;max-width:calc(100vw - 24px);background:var(--card);border:2px solid var(--gravy);border-radius:18px;box-shadow:0 14px 40px rgba(43,26,18,.35);padding:16px;font-size:15px}
+#pop h3{font-size:18px;line-height:1.3;color:var(--gravy)}#pop .no{font-size:14px;color:#765b4a}
+#pop .x{flex:none}#pop .seg{margin:14px 0 10px}#pop .mv{display:grid;grid-template-columns:44px 1fr 44px;gap:8px;align-items:center}
+#pop .mv button{height:44px;border-radius:12px;background:#f3e6cc;font-weight:800;color:var(--gravy);font-size:18px}#pop .mv button:hover{background:var(--butter)}#pop .mv select{font-weight:800;text-align:center;text-align-last:center;min-height:44px}
+#pop button:focus-visible,#pop select:focus-visible,#undo button:focus-visible{outline:3px solid var(--butter);outline-offset:2px}
+#undo{position:fixed;z-index:40;left:50%;bottom:22px;transform:translateX(-50%);max-width:calc(100vw - 32px);background:var(--gravy);color:#fff;border-radius:16px;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;box-shadow:0 8px 28px rgba(43,26,18,.45);font-size:15px}
+#undo button{color:var(--butter);font-weight:800;text-decoration:underline;text-underline-offset:3px;padding:4px 0}
 .c-pin{position:absolute;height:24px;line-height:24px;font-size:13px;font-weight:700;white-space:nowrap;color:var(--plum);border-left:3px solid var(--plum);padding-left:6px;z-index:1}
 .c-pin.r{border-left:0;border-right:3px solid var(--plum);padding:0 6px 0 0;transform:translateX(-100%)}
 .c-now,.c-sv{position:absolute;top:0;bottom:0;width:2px;background:var(--cran);z-index:2;pointer-events:none}.c-sv{width:3px;background:var(--gravy)}
@@ -310,7 +321,7 @@ button.c-lb:hover{background:var(--butterlt)} .c-row.sel{background:var(--butter
 <div id="app"></div>
 <div id="modal-root"></div>
 <script>
-const FEAST_BUILD='2026-12-24-V14-RETIME';
+const FEAST_BUILD='2026-12-24-V15-DRAG';
 const LS_KEY='feast_tracker_v2', LS_V1='feast_tracker_v1';
 
 /* ---------- helpers ---------- */
@@ -911,7 +922,7 @@ function schedule(f){
     let cursor=ready; const placed=[];
     for(let i=chain.length-1;i>=0;i--){
       const s=chain[i]; const dMax=stepDur(s,D,'max'), dMin=stepDur(s,D,'min');
-      const it={D,step:s,key:D.id+'|'+s.id,end:cursor,start:cursor-dMax*MIN,dMin,dMax};
+      const gap=Math.max(0,Number((D.m.gaps||{})[s.id])||0), end=cursor-gap*MIN; const it={D,step:s,key:D.id+'|'+s.id,chain:true,end,start:end-dMax*MIN,dMin,dMax};
       if(dMin<dMax)it.checkAt=it.start+dMin*MIN;
       if(s.timing!=='parallel')cursor=it.start;
       placed.unshift(it);
@@ -1054,7 +1065,7 @@ function syncApply(v){
   SYNC.localStamp=v.updatedAt||Date.now(); localStorage.setItem('feast_sync_stamp',String(SYNC.localStamp));
   try{ localStorage.setItem(LS_KEY,JSON.stringify(S)); }catch(e){}
   SYNC.applying=false;
-  if(isEditing()||$('.modal'))S._dirty=true; else render();
+  if(isEditing()||$('.modal')||DRAG)S._dirty=true; else render();
   syncQueuePush(); // sends our merged-in changes (or anything the built-in merge added)
 }
 function syncInit(){
@@ -1134,6 +1145,7 @@ function renderInner(){
       <nav class="tabs">${TABS.map(([k,i,l])=>`<button class="${tab===k||(k==='recipes'&&tab.startsWith('recipe:'))?'on':''}" onclick="go('${k}')"><span style="font-size:19px">${i}</span>${l}</button>`).join('')}</nav>
     </header>
     <main data-view="${tab.split(':')[0]}">${/^(plan|timeline|cook)$/.test(tab)?timeCheckHTML(f):''}${view}</main>`;
+  popDraw();
 }
 function go(t){ S.ui.tab=t; save(); renderInner(); window.scrollTo(0,0); }
 function isEditing(){ const a=document.activeElement; return !!(a&&a.closest&&a.closest('#app')&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&!/checkbox|radio|file|button/.test(a.type)))); }
@@ -1336,7 +1348,7 @@ function menuItemHTML(D){
   return `<div class="mi"><div class="row"><span style="font-size:26px">${emo(D.emoji)}</span><div class="grow"><div class="nm" style="cursor:pointer" onclick="go('recipe:${r.id}')">${esc(r.name)}</div><div class="small muted">Makes ${yieldText(r,D.batch)}${r.ovenSolo?' · 🔒 hogs the oven':''}</div></div><button class="x" onclick="delMenu(${mi})">✕</button></div>
     <div class="row wrap" style="margin-top:8px"><div class="seg sm" style="flex:1;min-width:200px">${BATCHES.map(b=>`<button class="${D.batch===b?'on':''}" onclick="F().menu[${mi}].batch=${b};rerender()">${fracStr(b)}×</button>`).join('')}</div>${who}</div>
     <div class="row wrap" style="margin-top:8px"><span class="small muted">⏰ Done cooking</span><select style="width:auto;padding:5px 8px" onchange="setReadyMode(${mi},this.value)"><option value="" ${m.readyAt||m._customReady?'':'selected'}>right at feast time</option><option value="custom" ${m.readyAt||m._customReady?'selected':''}>at a different time…</option></select>
-      ${m.readyAt||m._customReady?`<input type="time" style="width:130px;padding:5px 8px" value="${esc(m.readyAt||'')}" onchange="F().menu[${mi}].readyAt=this.value;F().menu[${mi}]._auto=false;rerender()">`:''}</div>
+      ${m.readyAt||m._customReady?`<input type="time" style="width:130px;padding:5px 8px" value="${esc(m.readyAt||'')}" onchange="F().menu[${mi}].readyAt=this.value;F().menu[${mi}]._auto=false;F().menu[${mi}]._drag=false;rerender()">`:''}</div>
     ${m.readyAt?`<div class="tiny muted" style="margin-top:4px">Its timeline counts back from ${fmtTime(parseLocal(dayKey(parseLocal(f.serveAt))+'T'+m.readyAt))} instead of ${fmtTime(parseLocal(f.serveAt))} — handy for breakfast items or things that come out early.</div>`:''}
     <div class="row wrap" style="margin-top:10px"><span class="small muted">🗓️ Schedule it</span><select style="width:auto;padding:5px 8px" onchange="setMode(${mi},this.value)"><option value="steps" ${dishMode(D)!=='block'?'selected':''}>step by step</option><option value="block" ${dishMode(D)==='block'?'selected':''}>all in one go</option></select></div>
     ${dishMode(D)==='block'?`<div class="row wrap" style="margin-top:6px"><span class="small muted">Start</span><input type="datetime-local" style="flex:1;min-width:190px;padding:5px 8px" value="${esc(m.blockAt||(blockStartOf(D,parseLocal(f.serveAt))!=null?toLocalInput(blockStartOf(D,parseLocal(f.serveAt))):''))}" onchange="F().menu[${mi}].blockAt=this.value;rerender()">${m.blockAt?`<button class="btn xs ghost" onclick="F().menu[${mi}].blockAt='';F().menu[${mi}].mode='block';rerender()">Finish at its done time</button>`:''}</div>
@@ -1345,7 +1357,7 @@ function menuItemHTML(D){
 }
 function togMi(id){ S.ui.openMi=S.ui.openMi||{}; S.ui.openMi[id]=!S.ui.openMi[id]; save(); render(); }
 function setMode(mi,v){ const m=F().menu[mi]; m.mode=v; if(v==='block'&&!m.blockAt){ const D=dishCtx(F()).find(d=>d.m===m); const bs=D&&blockStartOf(Object.assign({},D,{m:Object.assign({},m,{mode:'x'})}),parseLocal(F().serveAt)); if(bs!=null)m.blockAt=toLocalInput(bs); } rerender(); }
-function setReadyMode(mi,v){ const m=F().menu[mi]; if(v){ m._customReady=true; } else { m._customReady=false; m.readyAt=''; } rerender(); }
+function setReadyMode(mi,v){ const m=F().menu[mi]; m._drag=false; if(v){ m._customReady=true; } else { m._customReady=false; m.readyAt=''; } rerender(); }
 function setMaker(mi,gid){ const m=F().menu[mi]; m.broughtBy=gid; if(gid&&!m.buffer&&m.recipeId){ const r=R(m.recipeId); const ov=r&&r.steps.find(s=>s.kind==='oven'); m.buffer=ov?{kind:'oven',min:20,temp:ov.temp||350,label:'Reheat'}:null; } rerender(); }
 function setBuf(mi,k,v){ const m=F().menu[mi];
   if(k==='kind'){ if(v==='none'){m.buffer=null;} else { const labels={oven:'Reheat',stove:'Warm up',rest:'Plate it',other:'Prep'}; m.buffer=Object.assign({min:20,temp:350},m.buffer||{},{kind:v,label:labels[v],handsOn:v==='rest'||v==='other'}); } }
@@ -1460,13 +1472,17 @@ function autoArrange(keepManual){
     for(let n=0;n<50;n++){ const hit=busy.find(b=>b.start<end&&start<b.end); if(!hit)break; end=Math.floor(hit.start/five)*five; start=end-g.L; }
     busy.push({start,end});
     for(const w of g.members){ const m=w.D.m, ready=end+(w.end-w.start<g.L?0:0)+w.tail, def=serve-w.D.readyOffset*MIN;
+      m._drag=false; delete m._was;
       if(Math.abs(ready-def)<MIN){ m.readyAt=''; m._customReady=false; m._auto=false; } else { m.readyAt=toTime(ready); m._customReady=true; m._auto=true; } }
   }
   rerender();
 }
 /* The oven line-up is saved as clock times, so it has to be redone whenever the feast time moves. Times you picked by hand are left alone. */
-function setServe(v){ if(!v)return; const f=F(), lined=f.linedFor||f.menu.some(m=>m._auto); f.serveAt=v; if(lined)autoArrange(true); else rerender(); }
-function fixReady(mid){ const m=F().menu.find(x=>x.id===mid); if(!m)return; m.readyAt=''; m._customReady=false; m._auto=false; rerender(); }
+function setServe(v){ if(!v)return; const f=F(), lined=f.linedFor||f.menu.some(m=>m._auto), old=parseLocal(f.serveAt); f.serveAt=v;
+  const by=parseLocal(toTimeOn(v))-parseLocal(toTimeOn(toLocalInput(old))); f.menu.forEach(m=>{ if(m._drag&&m.readyAt)m.readyAt=toTime(parseLocal('2026-01-15T'+m.readyAt)+by); }); // dragged dishes keep their distance from the feast
+  if(lined)autoArrange(true); else rerender(); }
+const toTimeOn=v=>'2026-01-15T'+v.split('T')[1];
+function fixReady(mid){ const m=F().menu.find(x=>x.id===mid); if(!m)return; m.readyAt=''; m._customReady=false; m._auto=false; m._drag=false; rerender(); }
 function guestsBefore(){ const f=F(), t=parseLocal(f.serveAt); arrivals(f).filter(a=>a.at>t).forEach(a=>{ a.g.arrive=toTime(t-HR); }); rerender(); }
 function timeCheckHTML(f){
   const serve=parseLocal(f.serveAt), at=fmtTime(serve), D=dishCtx(f).filter(d=>d.m.readyAt), rd=d=>parseLocal(dayKey(serve)+'T'+d.m.readyAt);
@@ -1474,7 +1490,8 @@ function timeCheckHTML(f){
   let h='';
   if(stale)h+=`<div class="banner bad"><b>⏰ The oven line-up is still set for a different feast time</b>Some dishes won't match your ${at} feast: ${auto.map(d=>esc(d.name)).join(', ')}.<div style="margin-top:8px"><button class="btn sm" onclick="autoArrange(true)">Re-time everything for ${at}</button></div></div>`;
   for(const d of late)h+=`<div class="banner bad"><b>⏰ ${esc(d.name)} is set to be done at ${fmtTime(rd(d))}</b>That's after the ${at} feast.<div style="margin-top:8px"><button class="btn xs butter" onclick="fixReady('${jsq(d.m.id)}')">Have it done by ${at}</button></div></div>`;
-  if(g.length)h+=`<div class="banner warn"><b>🚪 Arriving after the food is served</b>${g.map(a=>`${esc(a.g.name||'Guest')} at ${fmtTime(a.at)}`).join(', ')}.<div style="margin-top:8px"><button class="btn xs ghost" onclick="guestsBefore()">Change to ${fmtTime(serve-HR)}</button></div></div>`;
+  const lateKey='late:'+f.serveAt+g.map(a=>a.g.id+a.g.arrive).join();
+  if(g.length&&!(f.ignored||{})[lateKey])h+=`<div class="banner warn"><b>🚪 Arriving after the food is served</b>${g.map(a=>`${esc(a.g.name||'Guest')} at ${fmtTime(a.at)}`).join(', ')}.<div style="margin-top:8px"><button class="btn xs ghost" onclick="guestsBefore()">Change to ${fmtTime(serve-HR)}</button> <button class="btn xs ghost" onclick="ignoreIssue('${jsq(lateKey)}')">That's right, hide this</button></div></div>`;
   return h;
 }
 function undoArrange(){ F().linedFor=''; F().menu.forEach(m=>{ if(m._auto){ m.readyAt=''; m._auto=false; m._customReady=false; } }); rerender(); }
@@ -1563,18 +1580,18 @@ function chartHTML(sch,f,k,evs){
   const row=(lb,n,inner,cls='')=>`<div class="c-row ${cls}">${lb}<div class="c-tr" style="min-height:${n*30+8}px">${ticks}${inner}${lines}</div></div>`;
   // overlapping things in a lane drop to a second line instead of hiding each other
   const pack=(list,s,e)=>{ const ends=[]; return [list.map(x=>{ let n=ends.findIndex(z=>z<=s(x)); if(n<0)n=ends.length; ends[n]=e(x); return {x,n}; }),()=>ends.length]; };
-  const bars=(list,label)=>{ const [ps,n]=pack(list,i=>i.start,i=>i.end); return [n(),ps.map(({x:i,n})=>{ const L=pc(i.start), W=Math.max(.5,pc(i.end)-L);
-    return `<button class="c-b ${kindClass(i.step)} ${f.done[i.blockKey||i.key]?'done':''}" style="left:${L}%;width:${W}%;top:${n*30+6}px" title="${esc(i.step.name)} · ${esc(i.D.name)} · ${fmtTime(i.start)} to ${fmtTime(i.end)}" onclick="tlJump('${jsq(i.blockKey||i.key)}')"><span>${esc(label(i))}</span></button>`; }).join('')]; };
+  const bars=(list,label,ln='')=>{ const [ps,n]=pack(list,i=>i.start,i=>i.end); return [n(),ps.map(({x:i,n})=>{ const L=pc(i.start), W=Math.max(.5,pc(i.end)-L);
+    return `<button class="c-b ${kindClass(i.step)} ${f.done[i.blockKey||i.key]?'done':''}" data-k="${esc(i.blockKey||i.key)}" data-a="${esc(ln+i.key)}" data-s="${i.start}" data-e="${i.end}" style="left:${L}%;width:${W}%;top:${n*30+6}px" title="${esc(i.step.name)} · ${esc(i.D.name)} · ${fmtTime(i.start)} to ${fmtTime(i.end)}"><span>${esc(label(i))}</span></button>`; }).join('')]; };
   let h=`<div class="c-row hd"><div class="c-lb"></div><div class="c-tr" style="height:32px">${hours}</div></div>`;
   if(pins.length){ const wd=span*.17, [ps,n]=pack(pins,p=>pc(p.t)>82?p.t-wd:p.t,p=>pc(p.t)>82?p.t+1:p.t+wd);
     h+=row('<div class="c-lb">🚗 Comings & goings</div>',n(),ps.map(({x:p,n})=>`<span class="c-pin ${pc(p.t)>82?'r':''}" style="left:${pc(p.t)}%;top:${n*30+7}px" title="${fmtTime(p.t)}">${esc(p.short)}</span>`).join('')); }
   const ov=its.filter(i=>i.step.kind==='oven'||i.step.kind==='preheat');
-  if(ov.length){ const [n,b]=bars(ov,i=>(i.step.temp?i.step.temp+'° ':'')+(i.step.kind==='preheat'?'preheat':i.D.name)); h+=row('<div class="c-lb">🔥 What\'s in the oven</div>',n,b,'ov'); }
+  if(ov.length){ const [n,b]=bars(ov,i=>(i.step.temp?i.step.temp+'° ':'')+(i.step.kind==='preheat'?'preheat':i.D.name),'oven:'); h+=row('<div class="c-lb">🔥 What\'s in the oven</div>',n,b,'ov'); }
   const lanes=new Map(); for(const i of its){ if(!lanes.has(i.D.id))lanes.set(i.D.id,[]); lanes.get(i.D.id).push(i); }
   for(const [id,l] of lanes){ const [n,b]=bars(l,i=>i.step.kind==='preheat'?'Preheat':i.step.name), on=S.ui.tlDish===id;
     h+=row(`<button class="c-lb" aria-pressed="${on}" title="Show only this dish in the list" onclick="tlSet('tlDish','${on?'':jsq(id)}')"><span>${emo(l[0].D.emoji)} ${esc(l[0].D.name)}</span></button>`,n,b,on?'sel':''); }
   const kinds=[...new Set(its.map(i=>kindClass(i.step)))];
-  return `<div class="t-box"><div class="t-hd"><h2>The day at a glance</h2><div class="t-key">${kinds.map(c=>`<span><i class="sw ${c}"></i>${KIND_NAME[c]}</span>`).join('')}</div></div>${h}</div>`;
+  return `<div class="t-box" id="chart" data-lo="${lo}" data-hi="${hi}"><div class="t-hd"><h2>The day at a glance</h2><span class="no">Click a bar for details, or drag it to a new time</span><div class="t-key">${kinds.map(c=>`<span><i class="sw ${c}"></i>${KIND_NAME[c]}</span>`).join('')}</div></div>${h}</div>`;
 }
 function tlRow(e,f){
   const tm=`<div class="tm">${fmtTime(e.t)}</div>`;
@@ -1627,6 +1644,94 @@ function viewTimelineWide(){
       ${headsUpHTML(sch,f)}</div></div>
     <div class="ver">Build ${FEAST_BUILD}</div>`;
 }
+/* ---------- moving things on the big-screen chart ----------
+   Moving a step takes the steps after it along (a bake stays in one piece). Steps before it stay put unless they are in the way. Waits are saved as minutes after a step (menu item .gaps), never clock times, so they follow the feast. */
+let DRAG=null, POP=null, MOVED=null, POPDISH=false;
+const itemOf=k=>schedule(F()).items.find(i=>i.key===k);
+function setReady(m,D,ready){
+  const serve=parseLocal(F().serveAt), def=serve-D.readyOffset*MIN, day=parseLocal(dayKey(serve)+'T00:00');
+  ready=Math.max(day,Math.min(day+DAY-5*MIN,ready));
+  if(Math.abs(ready-def)<MIN){ m.readyAt=''; m._customReady=false; m._drag=false; } else { m.readyAt=toTime(ready); m._customReady=true; m._drag=true; }
+  m._auto=false;
+}
+function applyMove(key,start,whole){
+  const f=F(), it=itemOf(key); if(!it)return false; const m=it.D.m, serve=parseLocal(f.serveAt), by=start-it.start;
+  if(it.ahead){ f.overrides[key]=toLocalInput(start); return true; }
+  if(it.blockRow){ m.mode='block'; m.blockAt=toLocalInput(start); return true; }
+  if(!m._was)m._was={readyAt:m.readyAt||'',_auto:!!m._auto,_customReady:!!m._customReady,_drag:!!m._drag,serveAt:f.serveAt,gaps:Object.assign({},m.gaps||{})};
+  const def=serve-it.D.readyOffset*MIN, ready=m.readyAt?parseLocal(dayKey(serve)+'T'+m.readyAt):def;
+  if(whole||it.step.buffer){ setReady(m,it.D,ready+by); return true; }
+  const ch=schedule(f).items.filter(i=>i.D.m===m&&i.chain), order=it.D.steps.map(s=>s.id), gaps=Object.assign({},m.gaps||{});
+  if(it.step.timing==='parallel'){ gaps[it.step.id]=Math.max(0,Math.round((gaps[it.step.id]||0)-by/MIN)); }
+  else {
+    const q=ch.filter(i=>i.step.timing!=='parallel').sort((a,b)=>order.indexOf(a.step.id)-order.indexOf(b.step.id)).map(i=>({id:i.step.id,s:i.start,d:i.end-i.start}));
+    const j=q.findIndex(x=>x.id===it.step.id), z=q[q.length-1], tail=ready-z.s-z.d, nr=ready+by;
+    for(let i=j;i<q.length;i++)q[i].s+=by;
+    for(let i=j-1;i>=0;i--)q[i].s=Math.min(q[i].s,q[i+1].s-q[i].d);
+    q.forEach((x,i)=>{ gaps[x.id]=Math.round((i<q.length-1?q[i+1].s-x.s-x.d:tail)/MIN); });
+    if(Math.abs(nr-ready)>=MIN)setReady(m,it.D,nr);
+  }
+  for(const k in gaps)if(!(gaps[k]>0))delete gaps[k];
+  m.gaps=gaps; return true;
+}
+function moveStep(key,start,whole,quiet){
+  const it=itemOf(key); if(!it||Math.abs(start-it.start)<MIN)return;
+  const f=F(), snap={key,start,whole,m:JSON.stringify(it.D.m),mid:it.D.m.id,ov:f.overrides[key]};
+  applyMove(key,start,whole); MOVED=snap; rerender(); undoBar(quiet);
+}
+function moveBack(){ const f=F(), x=MOVED; if(!x)return; const ix=f.menu.findIndex(m=>m.id===x.mid); if(ix>=0)f.menu[ix]=JSON.parse(x.m); if(x.ov)f.overrides[x.key]=x.ov; else delete f.overrides[x.key]; }
+function undoMove(){ moveBack(); MOVED=null; undoBar(); rerender(); }
+function wholeInstead(){ const x=MOVED; moveBack(); MOVED=null; moveStep(x.key,x.start,true); }
+let undoT=0;
+function undoBar(){
+  clearTimeout(undoT); let el=$('#undo'); if(el)el.remove(); if(!MOVED)return; const it=itemOf(MOVED.key); if(!it)return;
+  const f=F(), serve=parseLocal(f.serveAt), end=Math.max(...schedule(f).items.filter(i=>i.D.m===it.D.m&&!i.ahead).map(i=>i.end)), late=!it.ahead&&end>serve, q=it.D.steps.filter(z=>z.timing==='seq'||!/parallel|ahead/.test(z.timing||'')), after=it.chain&&it.step.timing!=='parallel'&&q[q.length-1].id!==it.step.id;
+  document.body.insertAdjacentHTML('beforeend',`<div id="undo" role="status"><span>${MOVED.whole?`Moved all of <b>${esc(it.D.name)}</b>`:`Moved <b>${esc(it.step.name)}</b>${after?' and what follows':''} to ${fmtTime(it.start)}`}${late?`. ⚠️ Now done at ${fmtTime(end)}, after the ${fmtTime(serve)} feast`:''}</span><button onclick="undoMove()">Undo</button>${!MOVED.whole&&it.chain?'<button onclick="wholeInstead()">Move the whole dish instead</button>':''}</div>`);
+  undoT=setTimeout(()=>{ const e=$('#undo'); if(e)e.remove(); },12000);
+}
+function resetTimes(mid){ const f=F(), m=f.menu.find(x=>x.id===mid); if(!m)return; const w=m._was, it=itemOf(POP&&POP.k);
+  MOVED=it?{key:it.key,start:it.start,whole:true,m:JSON.stringify(m),mid,ov:f.overrides[it.key]}:null;
+  if(w&&w.serveAt===f.serveAt)Object.assign(m,{readyAt:w.readyAt,_auto:w._auto,_customReady:w._customReady,_drag:w._drag,gaps:w.gaps||{}}); else { m.gaps={}; if(m._drag){ m.readyAt=''; m._customReady=false; m._drag=false; } }
+  delete m._was; rerender(); undoBar(); }
+function popClose(refocus){ const a=POP&&POP.a; POP=null; const e=$('#pop'); if(e)e.remove(); if(refocus){ const b=barAt(a); if(b)b.focus(); } }
+const barAt=a=>[...document.querySelectorAll('.c-b')].find(b=>b.dataset.a===a);
+function popDraw(){
+  const old=$('#pop'), foc=old&&old.contains(document.activeElement)?document.activeElement.dataset.f:''; if(old)old.remove(); if(!POP)return;
+  const bar=barAt(POP.a), it=bar&&itemOf(POP.k); if(!it){ POP=null; return; }
+  const f=F(), s=it.step, done=!!f.done[it.key], m=it.D.m, whole=POPDISH&&it.chain, k=jsq(it.key), opts=[];
+  const base=Math.round(it.start/(5*MIN))*5*MIN, d0=parseLocal(dayKey(it.start)+'T00:00'); for(let t=base-4*HR;t<=base+4*HR;t+=5*MIN)if(t>=d0&&t<d0+DAY&&Math.abs(t-it.start)>=MIN)opts.push(t); opts.push(it.start); opts.sort((a,b)=>a-b);
+  document.body.insertAdjacentHTML('beforeend',`<div id="pop" role="dialog" aria-label="${esc(s.name)}">
+    <div class="row" style="align-items:flex-start"><div class="grow"><div class="no">${emo(it.D.emoji)} ${esc(it.D.name)}</div><h3>${esc(s.name)}</h3></div><button class="x" data-f="x" onclick="popClose(true)" aria-label="Close">✕</button></div>
+    <div style="margin-top:8px"><b>${fmtTime(it.start)} to ${fmtTime(it.end)}</b> · ${it.dMin<it.dMax?fmtDur(it.dMin)+'–'+fmtDur(it.dMax):fmtDur(it.dMax)}</div>
+    <div style="margin-top:4px">${whereLabel(it)}</div>
+    ${s.note?`<div class="no" style="margin-top:6px">${esc(s.note)}</div>`:''}${it.checkAt?`<div class="no" style="margin-top:6px">⏰ Peek at ${fmtTime(it.checkAt)}, might be done early</div>`:''}
+    ${it.blockRow?`<div class="no" style="margin-top:6px">${s.blockSteps.map((n,i)=>`${i+1}. ${esc(n)}`).join('<br>')}</div>`:''}
+    ${it.chain?`<div class="seg"><button data-f="s1" class="${whole?'':'on'}" aria-pressed="${!whole}" onclick="POPDISH=false;popDraw()">This step onward</button><button data-f="s2" class="${whole?'on':''}" aria-pressed="${whole}" onclick="POPDISH=true;popDraw()">Whole dish</button></div>`:'<div style="height:12px"></div>'}
+    <div class="mv"><button data-f="m" onclick="moveStep('${k}',${it.start-5*MIN},${whole})" aria-label="5 minutes earlier">−5</button><select data-f="t" aria-label="Start time" onchange="moveStep('${k}',+this.value,${whole})">${opts.map(t=>`<option value="${t}" ${t===it.start?'selected':''}>Starts ${fmtTime(t)}</option>`).join('')}</select><button data-f="p" onclick="moveStep('${k}',${it.start+5*MIN},${whole})" aria-label="5 minutes later">+5</button></div>
+    ${s.timing==='parallel'&&!whole?'<div class="no" style="margin-top:6px">This one has to finish before the next step starts.</div>':''}
+    <div class="row wrap" style="margin-top:14px"><button class="btn sm ${done?'ghost':''}" data-f="d" onclick="toggleDone('${k}')">${done?'↺ Not done':'✓ Mark done'}</button><button class="lk" data-f="l" onclick="popClose();tlJump('${k}')">See it in the list</button></div>
+    ${it.ahead?`<button class="lk" data-f="w" style="margin-top:8px" onclick="popClose();openWhen('${k}')">Pick a different day</button>`:''}
+    ${m._was&&it.chain?`<button class="lk" data-f="r" style="margin-top:8px" onclick="resetTimes('${jsq(m.id)}')">Put this dish back to how it was</button>`:''}</div>`);
+  const p=$('#pop'), r=bar.getBoundingClientRect(), side=($('.tabs')||p).getBoundingClientRect().right, h=p.offsetHeight, w=p.offsetWidth, top=($('.hdr')||p).getBoundingClientRect().bottom;
+  let y=r.bottom+8; const floor=innerHeight-84; if(y+h>floor)y=r.top-h-8>top?Math.min(r.top-h-8,floor-h):Math.max(top+8,floor-h);
+  p.style.left=Math.max(side+12,Math.min(innerWidth-w-20,r.left+Math.min(r.width/2,80)-w/3))+scrollX+'px'; p.style.top=y+scrollY+'px';
+  if(foc){ const e=p.querySelector(`[data-f="${foc}"]`); if(e)e.focus({preventScroll:true}); }
+}
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('.c-b');
+  if(b){ if(b._dragged){ b._dragged=false; return; } POP=POP&&POP.a===b.dataset.a?null:{k:b.dataset.k,a:b.dataset.a}; popDraw(); if(POP&&e.detail===0)$('#pop [data-f=x]').focus(); return; }
+  if(POP&&e.target.isConnected&&!e.target.closest('#pop,#undo,#modal-root'))popClose(); });
+document.addEventListener('keydown',e=>{ if(e.key!=='Escape')return; if(DRAG)dragEnd(false); else if(POP)popClose(true); });
+document.addEventListener('pointerdown',e=>{ const b=e.target.closest&&e.target.closest('.c-b'); if(!b||e.button||e.pointerType==='touch')return;
+  const c=$('#chart'), it=itemOf(b.dataset.k); if(!it)return;
+  DRAG={b,x:e.clientX,on:false,it,s:+b.dataset.s,e:+b.dataset.e,lo:+c.dataset.lo,hi:+c.dataset.hi,px:b.parentElement.clientWidth/(c.dataset.hi-c.dataset.lo),by:0}; });
+document.addEventListener('pointermove',e=>{ const d=DRAG; if(!d)return; if(!d.on){ if(Math.abs(e.clientX-d.x)<5)return; d.on=true; popClose(); d.b.classList.add('drag'); document.body.insertAdjacentHTML('beforeend','<div id="dragtip"></div>'); }
+  e.preventDefault(); const five=5*MIN; let s=Math.round((d.s+(e.clientX-d.x)/d.px)/five)*five; s=Math.max(d.lo,Math.min(d.hi-(d.e-d.s),s)); d.by=s-d.s;
+  d.b.style.transform=`translateX(${d.by*d.px}px)`; const r=d.b.getBoundingClientRect(), t=$('#dragtip'); t.textContent=`${fmtTime(s)} to ${fmtTime(s+d.e-d.s)}`; t.style.left=Math.max(120,Math.min(innerWidth-120,r.left+r.width/2))+'px'; t.style.top=r.top-8+'px'; });
+function dragEnd(ok){ const d=DRAG; DRAG=null; if(!d)return; const t=$('#dragtip'); if(t)t.remove(); if(!d.on)return;
+  d.b.classList.remove('drag'); d.b.style.transform=''; d.b._dragged=true; setTimeout(()=>d.b._dragged=false,50);
+  if(ok&&d.by)moveStep(d.it.key,d.it.start+d.by,false); else if(S._dirty){ S._dirty=false; render(); } }
+document.addEventListener('pointerup',()=>dragEnd(true)); document.addEventListener('pointercancel',()=>dragEnd(false));
+window.addEventListener('resize',()=>{ if(POP)popDraw(); });
 const d0Label=(k,sk)=>k===sk?'Feast day':'Prep day';
 function toggleDone(k){ const f=F(); f.done[k]=!f.done[k]; rerender(); }
 
