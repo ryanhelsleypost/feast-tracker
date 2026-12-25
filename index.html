@@ -310,7 +310,7 @@ button.c-lb:hover{background:var(--butterlt)} .c-row.sel{background:var(--butter
 <div id="app"></div>
 <div id="modal-root"></div>
 <script>
-const FEAST_BUILD='2026-12-24-V12-DESKTOP';
+const FEAST_BUILD='2026-12-24-V14-RETIME';
 const LS_KEY='feast_tracker_v2', LS_V1='feast_tracker_v1';
 
 /* ---------- helpers ---------- */
@@ -1133,7 +1133,7 @@ function renderInner(){
       <div class="cd" id="cdown">${countdownHTML()}</div></div>
       <nav class="tabs">${TABS.map(([k,i,l])=>`<button class="${tab===k||(k==='recipes'&&tab.startsWith('recipe:'))?'on':''}" onclick="go('${k}')"><span style="font-size:19px">${i}</span>${l}</button>`).join('')}</nav>
     </header>
-    <main data-view="${tab.split(':')[0]}">${view}</main>`;
+    <main data-view="${tab.split(':')[0]}">${/^(plan|timeline|cook)$/.test(tab)?timeCheckHTML(f):''}${view}</main>`;
 }
 function go(t){ S.ui.tab=t; save(); renderInner(); window.scrollTo(0,0); }
 function isEditing(){ const a=document.activeElement; return !!(a&&a.closest&&a.closest('#app')&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&!/checkbox|radio|file|button/.test(a.type)))); }
@@ -1274,7 +1274,7 @@ function viewPlan(){
     <div class="row wrap" style="margin-bottom:10px"><select style="flex:1;min-width:150px;font-weight:800" onchange="S.cur=this.value;rerender()">${S.feasts.map(x=>`<option value="${x.id}" ${x.id===f.id?'selected':''}>${esc(x.name)} — ${fmtShortDay(parseLocal(x.serveAt))}</option>`).join('')}</select>
       <button class="btn xs butter" onclick="addFeast()">＋ New</button><button class="btn xs ghost" onclick="dupFeast()">⧉ Copy</button>${S.feasts.length>1?`<button class="btn xs ghost" onclick="delFeast()">🗑</button>`:''}</div>
     <div class="fld"><label>What are we calling this feast?</label><input value="${esc(f.name)}" onchange="F().name=this.value.trim()||'Feast';rerender()"></div>
-    <div class="fld"><label>Food hits the table</label><input type="datetime-local" value="${esc(f.serveAt)}" onchange="if(this.value){F().serveAt=this.value;rerender()}"></div>
+    <div class="fld"><label>Food hits the table</label><input type="datetime-local" value="${esc(f.serveAt)}" onchange="setServe(this.value)"></div>
   </div>`}
 
   ${secHdr('guests',"Who's coming",`${hc} mouth${hc===1?'':'s'}`)}
@@ -1440,15 +1440,15 @@ function issuesHTML(issues,f,ignoredN){
 /* one oven, many dishes: line every oven dish up back-to-back from serve time.
    Shortest bakes go last (freshest at the table); same-temp dishes that don't hog the oven share a slot.
    Guest heat-ups and anything you set to be done 3+ hours early (like breakfast cinnamon rolls) stay put — everything else fits around them. */
-function autoArrange(){
-  const f=F();
+function autoArrange(keepManual){
+  const f=F(); f.linedFor=f.serveAt;
   f.menu.forEach(m=>{ if(m._auto){ m.readyAt=''; m._auto=false; m._customReady=false; } });
   const {serve,items}=schedule(f);
   const W={}; for(const i of items){ if(i.step.kind!=='oven'&&i.step.kind!=='preheat')continue;
     const w=W[i.D.id]=W[i.D.id]||{D:i.D,start:i.start,end:i.end,temps:new Set()}; w.start=Math.min(w.start,i.start); w.end=Math.max(w.end,i.end); if(Number(i.step.temp))w.temps.add(Number(i.step.temp)); }
   const readyOfD=D=>D.m.readyAt?parseLocal(dayKey(serve)+'T'+D.m.readyAt):serve-D.readyOffset*MIN;
   const busy=[], moving=[];
-  for(const w of Object.values(W)){ if(w.D.brought||(dishMode(w.D)==='block'&&blockStartOf(w.D,serve)!=null)||(w.D.m.readyAt&&!w.D.m._auto&&readyOfD(w.D)<serve-3*HR))busy.push({start:w.start,end:w.end}); else moving.push(Object.assign(w,{L:w.end-w.start,tail:readyOfD(w.D)-w.end,temp:w.temps.size===1?[...w.temps][0]:null})); }
+  for(const w of Object.values(W)){ if(w.D.brought||(dishMode(w.D)==='block'&&blockStartOf(w.D,serve)!=null)||(w.D.m.readyAt&&!w.D.m._auto&&(keepManual||readyOfD(w.D)<serve-3*HR)))busy.push({start:w.start,end:w.end}); else moving.push(Object.assign(w,{L:w.end-w.start,tail:readyOfD(w.D)-w.end,temp:w.temps.size===1?[...w.temps][0]:null})); }
   moving.sort((a,b)=>a.L-b.L);
   const groups=[];
   for(const w of moving){ const g=(!w.D.ovenSolo&&w.temp)?groups.find(g=>!g.solo&&g.temp===w.temp):null;
@@ -1464,7 +1464,20 @@ function autoArrange(){
   }
   rerender();
 }
-function undoArrange(){ F().menu.forEach(m=>{ if(m._auto){ m.readyAt=''; m._auto=false; m._customReady=false; } }); rerender(); }
+/* The oven line-up is saved as clock times, so it has to be redone whenever the feast time moves. Times you picked by hand are left alone. */
+function setServe(v){ if(!v)return; const f=F(), lined=f.linedFor||f.menu.some(m=>m._auto); f.serveAt=v; if(lined)autoArrange(true); else rerender(); }
+function fixReady(mid){ const m=F().menu.find(x=>x.id===mid); if(!m)return; m.readyAt=''; m._customReady=false; m._auto=false; rerender(); }
+function guestsBefore(){ const f=F(), t=parseLocal(f.serveAt); arrivals(f).filter(a=>a.at>t).forEach(a=>{ a.g.arrive=toTime(t-HR); }); rerender(); }
+function timeCheckHTML(f){
+  const serve=parseLocal(f.serveAt), at=fmtTime(serve), D=dishCtx(f).filter(d=>d.m.readyAt), rd=d=>parseLocal(dayKey(serve)+'T'+d.m.readyAt);
+  const auto=D.filter(d=>d.m._auto), stale=auto.some(d=>rd(d)>serve)||(auto.length&&f.linedFor&&f.linedFor!==f.serveAt), late=D.filter(d=>!d.m._auto&&rd(d)>serve), g=arrivals(f).filter(a=>a.at>serve);
+  let h='';
+  if(stale)h+=`<div class="banner bad"><b>⏰ The oven line-up is still set for a different feast time</b>Some dishes won't match your ${at} feast: ${auto.map(d=>esc(d.name)).join(', ')}.<div style="margin-top:8px"><button class="btn sm" onclick="autoArrange(true)">Re-time everything for ${at}</button></div></div>`;
+  for(const d of late)h+=`<div class="banner bad"><b>⏰ ${esc(d.name)} is set to be done at ${fmtTime(rd(d))}</b>That's after the ${at} feast.<div style="margin-top:8px"><button class="btn xs butter" onclick="fixReady('${jsq(d.m.id)}')">Have it done by ${at}</button></div></div>`;
+  if(g.length)h+=`<div class="banner warn"><b>🚪 Arriving after the food is served</b>${g.map(a=>`${esc(a.g.name||'Guest')} at ${fmtTime(a.at)}`).join(', ')}.<div style="margin-top:8px"><button class="btn xs ghost" onclick="guestsBefore()">Change to ${fmtTime(serve-HR)}</button></div></div>`;
+  return h;
+}
+function undoArrange(){ F().linedFor=''; F().menu.forEach(m=>{ if(m._auto){ m.readyAt=''; m._auto=false; m._customReady=false; } }); rerender(); }
 function ignoreIssue(k){ const f=F(); f.ignored=f.ignored||{}; f.ignored[k]=true; rerender(); }
 function setReadyAt(mid,t){ const m=F().menu.find(x=>x.id===mid); if(!m)return; m.readyAt=t; m._customReady=true; rerender(); }
 function ganttHTML(items,f,dayStart,isServe){
@@ -1781,12 +1794,14 @@ function viewCook(){
     ${i.checkAt&&now<i.checkAt?`<div class="small" style="margin-top:4px">⏰ Peek at ${fmtTime(i.checkAt)}</div>`:''}
     <button class="btn sm butter" style="margin-top:10px" onclick="toggleDone('${jsq(i.key)}')">✓ Done</button></div>`).join('');
   if(overdue.length)body+=`<div class="banner warn"><b>Still not checked off</b>${overdue.map(i=>`<div class="row" style="margin-top:6px"><span class="grow">${esc(i.step.name)} <span class="muted">· ${esc(i.D.name)}, due ${fmtTime(i.end)}</span></span><button class="btn xs" onclick="toggleDone('${jsq(i.key)}')">Done</button></div>`).join('')}</div>`;
-  if(ev.length)body+=`<div class="dayhdr"><h2>Up next</h2></div><div class="card">${ev.map(e=>e.tr?tripRow(e.tr):e.p?pickupRow(e.p):e.a?arrivalRow(e.a):`<div class="step"><div class="tm">${fmtTime(e.i.start)}<span class="e">${dayKey(e.i.start)===dayKey(now)?'in '+fmtCountdown(e.i.start-now):fmtShortDay(e.i.start)}</span></div><div class="bd"><div class="nm">${esc(e.i.step.name)}</div><div class="dn">${emo(e.i.D.emoji)} ${esc(e.i.D.name)}</div><div class="chips">${stepChips(e.i)}</div></div></div>`).join('')}</div>`;
+  if(ev.length)body+=`<div class="dayhdr"><h2>Up next</h2></div><div class="card">${ev.map(e=>e.tr?tripRow(e.tr):e.p?pickupRow(e.p):e.a?arrivalRow(e.a):`<div class="step"><div class="tm">${fmtTime(e.i.start)}<span class="e">${dayKey(e.i.start)===dayKey(now)?'in '+fmtCountdown(e.i.start-now):fmtShortDay(e.i.start)}</span></div><div class="bd"><div class="nm">${esc(e.i.step.name)}</div><div class="dn">${emo(e.i.D.emoji)} ${esc(e.i.D.name)}</div><div class="chips">${stepChips(e.i)}</div></div><button class="ck" onclick="toggleDone('${jsq(e.i.key)}')" aria-label="Done: ${esc(e.i.step.name)}"></button></div>`).join('')}</div>`;
+  const fin=vis.filter(i=>f.done[i.key]).reverse(), showFin=!!S.ui.cookDone;
+  const finHTML=fin.length?`<div class="dayhdr"><h2 style="flex:1">Checked off (${fin.length})</h2><button class="btn xs ghost" onclick="tlSet('cookDone',${!showFin})">${showFin?'Hide':'Show'}</button></div>${showFin?`<div class="card">${fin.map(i=>`<div class="step done"><div class="tm">${fmtTime(i.start)}<span class="e">${fmtShortDay(i.start)}</span></div><div class="bd"><div class="nm">${esc(i.step.name)}</div><div class="dn">${emo(i.D.emoji)} ${esc(i.D.name)}</div></div><button class="ck on" onclick="toggleDone('${jsq(i.key)}')" aria-label="Undo: ${esc(i.step.name)}">✓</button></div>`).join('')}</div>`:''}`:'';
   if(!body)body=`<div class="empty"><div class="big">😴</div>All caught up. Go lie down.</div>`;
   return `<div class="card"><div class="row"><div class="grow"><div class="small muted">${preview?'Previewing':'Right now'}</div><div style="font-weight:800">${fmtShortDay(now)} · ${fmtTime(now)}</div></div>
     <div class="small muted" style="text-align:right">Food in<br><b class="disp" style="color:var(--cran);font-size:20px">${fmtCountdown(serve-now)}</b></div></div>
     <details style="margin-top:8px" ${preview?'open':''}><summary class="small muted">⏩ Preview a different time</summary>
-      <div class="row" style="margin-top:8px"><input type="datetime-local" value="${esc(preview||toLocalInput(Date.now()))}" onchange="S.ui.previewAt=this.value;rerender()"><button class="btn sm ghost" onclick="S.ui.previewAt='';rerender()">Live</button></div></details></div>${body}`;
+      <div class="row" style="margin-top:8px"><input type="datetime-local" value="${esc(preview||toLocalInput(Date.now()))}" onchange="S.ui.previewAt=this.value;rerender()"><button class="btn sm ghost" onclick="S.ui.previewAt='';rerender()">Live</button></div></details></div>${body}${finHTML}`;
 }
 
 /* ---------- modals ---------- */
