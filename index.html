@@ -223,6 +223,19 @@ ol.dir li{margin:0 0 10px}
 .pick{display:flex;align-items:center;gap:10px;padding:10px;border:2px solid var(--line);border-radius:14px;margin-bottom:8px;background:var(--card);cursor:pointer}
 .pick.on{border-color:var(--gravy);background:var(--butterlt)}
 @media (min-width:700px){ .hdr h1{font-size:30px} }
+/* go time */
+.step .ck{width:36px;height:36px;font-size:19px;position:relative}
+.step .ck::after{content:"";position:absolute;inset:-8px}
+.go-h{display:flex;align-items:center;gap:10px;margin:18px 2px 8px}.go-h h2{font-size:22px;color:var(--gravy);flex:1}
+.go-now{background:var(--butterlt)}.go-now .step{border-color:#e6c877}.go-now .nm{font-size:18px}
+.go-late{border-color:var(--cran)}.go-late .tm .e{color:#a3142c;font-weight:800}
+.go-dish{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:2px 0 8px}.go-dish b{font-size:17px;line-height:1.25}
+.cols>*{min-width:0}
+.pastrow{display:flex;width:100%;align-items:center;gap:12px;text-align:left}
+#toast{position:fixed;z-index:70;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);background:var(--gravy);color:#fff;border-radius:16px;padding:11px 16px;display:flex;align-items:center;gap:14px;box-shadow:0 8px 28px rgba(43,26,18,.45);font-size:15px}
+#toast button{color:var(--butter);font-weight:800;text-decoration:underline;text-underline-offset:3px;padding:6px 2px;flex:none}
+.lineup{border-top:1px solid var(--line);padding:9px 0;font-size:14px;line-height:1.45}.lineup b{font-size:15px}.lineup s{color:var(--mute)}
+main[data-view=cook] .step .tm{width:92px}main[data-view=cook] .step{gap:10px}.go-now .chip.hand{background:var(--butter);color:var(--gravy)}
 #lay{display:none}
 @media (min-width:1000px){ #lay{display:block;color:#f5e6d3;font-size:14px;font-weight:700;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.12);white-space:nowrap} #lay:hover{background:rgba(255,255,255,.22)} }
 
@@ -249,7 +262,9 @@ ol.dir li{margin:0 0 10px}
 .wide .rg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:0 20px;align-items:start}
 .wide .hg{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:0 22px;align-items:start}
 .wide .hg .storehdr{margin-top:8px}
-.wide main[data-view=cook]{max-width:calc(var(--side) + 880px)}
+.wide .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 24px;align-items:start}
+.wide .cols.dishes{grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:0 20px}
+.wide main[data-view=past]{max-width:calc(var(--side) + 900px)}
 
 /* big-screen timeline */
 .t-days{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
@@ -321,7 +336,7 @@ button.c-lb:hover{background:var(--butterlt)} .c-row.sel{background:var(--butter
 <div id="app"></div>
 <div id="modal-root"></div>
 <script>
-const FEAST_BUILD='2026-12-24-V15-DRAG';
+const FEAST_BUILD='2026-12-25-V16-LEFTOVERS';
 const LS_KEY='feast_tracker_v2', LS_V1='feast_tracker_v1';
 
 /* ---------- helpers ---------- */
@@ -859,7 +874,9 @@ let S=load();
 S.ui=S.ui||{}; S.ui.tab=S.ui.tab||'plan'; S.ui.openStore=S.ui.openStore||{};
 if(!S.feasts.length){const f=newFeast('Christmas Feast');S.feasts.push(f);S.cur=f.id;}
 mergeBuiltins(S);
-const F=()=>S.feasts.find(f=>f.id===S.cur)||S.feasts[0];
+// Archived feasts stay in S.feasts (so a phone on an older build syncs them along instead of dropping them) with a frozen copy in .archived
+const liveFeasts=()=>S.feasts.filter(f=>!f.archived), pastFeasts=()=>S.feasts.filter(f=>f.archived).sort((a,b)=>a.serveAt<b.serveAt?1:-1);
+const F=()=>{ const l=liveFeasts(); return l.find(f=>f.id===S.cur)||l[0]||S.feasts[0]; };
 const R=id=>S.recipes.find(r=>r.id===id);
 
 /* ---------- menu → dish contexts ---------- */
@@ -878,6 +895,9 @@ function dishCtx(f){
 }
 function stepDur(step,D,which){ const base=Number(step[which])||0; if(!step.scales)return base; return Math.max(1,Math.round(base*(0.25+0.75*(D.batch||1)))); }
 function yieldText(r,batch){ const n=(r.yieldQty||1)*(batch||1); const u=r.yieldUnit||'serving'; return `${fracStr(n)} ${u}${n>1&&!/s$/.test(u)?'s':''}`; }
+// doors: minutes before the feast, so it follows the feast time. Until it's picked, use the first guest due before the food, else an hour.
+function doorsMin(f){ if(f.doorsMin!=null)return Number(f.doorsMin)||0; const s=parseLocal(f.serveAt), a=arrivals(f).find(x=>x.at<s); return a?Math.round((s-a.at)/MIN):60; }
+const doorsAt=f=>parseLocal(f.serveAt)-doorsMin(f)*MIN;
 function headcount(f){ return f.guests.reduce((a,g)=>a+(Number(g.count)||0),0); }
 function arrivals(f){
   const serve=parseLocal(f.serveAt), sd=dayKey(serve);
@@ -899,9 +919,9 @@ function schedule(f){
         const st={id:'buffer',name:`${b.label||'Heat up'}: ${D.name}`,kind:b.kind||'oven',temp:b.kind==='oven'?Number(b.temp)||0:0,handsOn:!!b.handsOn,timing:'seq',min:b.min,max:b.min,buffer:true};
         const it={D,step:st,key:D.id+'|buffer',start:ready-b.min*MIN,end:ready,dMin:b.min,dMax:b.min};
         items.push(it);
-        if(arr&&arr>it.start)issues.push({lvl:'warn',msg:`<b>${esc(D.guest.name)} cuts it close</b> — arrives ${fmtTime(arr)}, but their ${esc(D.name)} needs to start “${esc(b.label||'heating')}” at ${fmtTime(it.start)}. Ask them to show up earlier (or eat it lukewarm).`});
+        if(arr&&arr>it.start)issues.push({lvl:'warn',msg:`<b>${esc(D.guest.name)} arrives too late, at ${fmtTime(arr)}</b>, but their ${esc(D.name)} has to start “${esc(b.label||'heating')}” at ${fmtTime(it.start)}. Ask them to come earlier.`});
       } else if(arr&&arr>ready){
-        issues.push({lvl:'warn',msg:`<b>${esc(D.name)} shows up late</b> — ${esc(D.guest.name)} arrives ${fmtTime(arr)}, after the ${fmtTime(ready)} serve.`});
+        issues.push({lvl:'warn',msg:`<b>${esc(D.name)} arrives after the food is served</b>${esc(D.guest.name)} is bringing it at ${fmtTime(arr)}. Food is served at ${fmtTime(ready)}.`});
       }
       continue;
     }
@@ -937,37 +957,29 @@ function schedule(f){
       const it={D,step:s,key:k,start,end:start+dMax*MIN,dMin,dMax,ahead:true,suggested:sug,overridden:!!f.overrides[k],latestStart:chainStart-dMax*MIN};
       const maxDays=Number(s.aheadMaxDays)||0; if(maxDays)it.earliestStart=serveDay.getTime()-maxDays*DAY;
       if(it.end>chainStart)issues.push({lvl:'bad',key:k,msg:`<b>${esc(s.name)}</b> (${esc(D.name)}) wraps up at ${fmtTime(it.end)} ${fmtShortDay(it.end)} — but “${esc(firstSeq?firstSeq.step.name:'the next step')}” needs to start at ${fmtTime(chainStart)}.`});
-      if(it.earliestStart&&it.start<it.earliestStart)issues.push({lvl:'warn',key:k,msg:`<b>${esc(s.name)}</b> is more than ${maxDays} day${maxDays>1?'s':''} out. It might not survive that long.`});
+      if(it.earliestStart&&it.start<it.earliestStart)issues.push({lvl:'warn',key:k,msg:`<b>${esc(s.name)}</b> is more than ${maxDays} day${maxDays>1?'s':''} ahead, which is longer than it keeps.`});
       placed.push(it);
     }
     items.push(...placed);
   }
-  // oven brawls — each comes with one-tap fixes
-  const ov=items.filter(i=>i.step.kind==='oven'||i.step.kind==='preheat');
-  const win={}; for(const i of ov){ const w=win[i.D.id]=win[i.D.id]||{start:i.start,end:i.end}; w.start=Math.min(w.start,i.start); w.end=Math.max(w.end,i.end); }
-  const dayStart=new Date(serve); dayStart.setHours(0,0,0,0);
-  const firstFix=(X,Y)=>{ // move X's whole schedule earlier so its oven time ends when Y's begins
-    const shift=win[X.id].end-win[Y.id].start; if(shift<=0)return null;
-    const nr=Math.floor((readyOf[X.id]-shift)/(5*MIN))*5*MIN; if(nr-(readyOf[X.id]-win[X.id].start)<dayStart.getTime()+5*HR)return null;
-    return {label:`⏪ ${esc(X.name.length>28?X.name.split(' ').slice(0,3).join(' ')+'…':X.name)} first <span style="font-weight:600">(done ${fmtTime(nr)})</span>`,fn:`setReadyAt('${X.m.id}','${toTime(nr)}')`};
-  };
-  const seen=new Set();
+  // oven conflicts: one per pair of dishes, covering the whole time they collide
+  const ov=items.filter(i=>i.step.kind==='oven'||i.step.kind==='preheat'), pairs=new Map();
   for(let a=0;a<ov.length;a++)for(let b=a+1;b<ov.length;b++){
     const A=ov[a],B=ov[b]; if(A.D===B.D||!(A.start<B.end&&B.start<A.end))continue;
-    let why='',type='';
-    if(A.D.ovenSolo||B.D.ovenSolo){ const solo=A.D.ovenSolo?A.D:B.D; const other=solo===A.D?B.D:A.D; type='hog'; why=`${esc(solo.name)} refuses to share the oven with ${esc(other.name)}.`; }
-    else if(Number(A.step.temp)&&Number(B.step.temp)&&Number(A.step.temp)!==Number(B.step.temp)){ type='temp'; why=`${esc(A.D.name)} wants ${A.step.temp}°, ${esc(B.D.name)} wants ${B.step.temp}°.`; }
-    else continue;
-    const ik='ov:'+[A.D.id,B.D.id].sort().join('~')+':'+type; if(seen.has(ik))continue; seen.add(ik);
-    if(ign[ik]){ ignoredN++; continue; }
-    const actions=[];
-    issues.push({lvl:'bad',msg:`<b>🔥 Oven brawl, ${fmtTime(Math.max(A.start,B.start))}–${fmtTime(Math.min(A.end,B.end))}</b>${why}`,actions,ignoreKey:ik});
+    const ta=Number(A.step.temp)||0, tb=Number(B.step.temp)||0, solo=A.D.ovenSolo||B.D.ovenSolo; if(!solo&&!(ta&&tb&&ta!==tb))continue;
+    const type=solo?'hog':'temp', ik='ov:'+[A.D.id,B.D.id].sort().join('~')+':'+type, from=Math.max(A.start,B.start), to=Math.min(A.end,B.end), p=pairs.get(ik);
+    if(p){ p.from=Math.min(p.from,from); p.to=Math.max(p.to,to); } else pairs.set(ik,{type,ik,from,to,X:A.D.ovenSolo||!solo?A.D:B.D,Y:A.D.ovenSolo||!solo?B.D:A.D,tx:ta,ty:tb}); }
+  for(const p of pairs.values()){
+    if(ign[p.ik]){ ignoredN++; continue; }
+    const when=`${fmtTime(p.from)}–${fmtTime(p.to)}`;
+    issues.push({lvl:'bad',oven:true,ignoreKey:p.ik,msg:p.type==='temp'?`<b>Oven temperature conflict: ${p.tx}° vs. ${p.ty}°, ${when}</b>${esc(p.X.name)} needs ${p.tx}° and ${esc(p.Y.name)} needs ${p.ty}° at the same time.`
+      :`<b>Oven overlap: 2 dishes at once, ${when}</b>${esc(p.X.name)} is set to bake alone, but ${esc(p.Y.name)} needs the oven at the same time.`});
   }
-  for(const [kind,label] of [['pressure','🍲 Instant Pot fight'],['slow','🫕 Crock pot fight']]){
+  for(const [kind,label] of [['pressure','Instant Pot'],['slow','Crock pot']]){
     const ap=items.filter(i=>i.step.kind===kind); const as=new Set();
     for(let a=0;a<ap.length;a++)for(let b=a+1;b<ap.length;b++){ const A=ap[a],B=ap[b]; if(A.D===B.D||!(A.start<B.end&&B.start<A.end))continue;
       const k=[A.D.id,B.D.id].sort().join('~'); if(as.has(k))continue; as.add(k);
-      issues.push({lvl:'bad',msg:`<b>${label}, ${fmtTime(Math.max(A.start,B.start))}</b>${esc(A.D.name)} and ${esc(B.D.name)} both need it. Unless you own two, move one.`}); }
+      issues.push({lvl:'bad',msg:`<b>${label} conflict, ${fmtTime(Math.max(A.start,B.start))}–${fmtTime(Math.min(A.end,B.end))}</b>${esc(A.D.name)} and ${esc(B.D.name)} both need it. Move one, unless you have two.`}); }
   }
   const hand=items.filter(i=>i.step.handsOn); const hs=new Set(); const handIssues=[];
   for(let a=0;a<hand.length;a++)for(let b=a+1;b<hand.length;b++){
@@ -977,13 +989,13 @@ function schedule(f){
   }
   handIssues.sort((x,y)=>x.t-y.t);
   if(handIssues.length&&ign.hands){ ignoredN++; handIssues.length=0; }
-  if(handIssues.length===1){const h=handIssues[0]; issues.push({lvl:'warn',ignoreKey:'hands',msg:`<b>🙌 Need more hands at ${fmtTime(h.t)}</b>“${esc(h.a)}” and “${esc(h.b)}” overlap. Fine if two of you are cooking.`});}
-  else if(handIssues.length>1) issues.push({lvl:'warn',ignoreKey:'hands',msg:`<b>🙌 Two-cook moments (${handIssues.length})</b>Fine if two of you are cooking, otherwise someone's juggling:<details style="margin-top:4px"><summary>See them</summary>${handIssues.map(h=>`<div style="margin-top:4px">${fmtTime(h.t)} · ${esc(h.a)} + ${esc(h.b)}</div>`).join('')}</details>`});
+  if(handIssues.length===1){const h=handIssues[0]; issues.push({lvl:'warn',ignoreKey:'hands',msg:`<b>Two hands-on steps at ${fmtTime(h.t)}</b>“${esc(h.a)}” and “${esc(h.b)}” overlap. That works if two people are cooking.`});}
+  else if(handIssues.length>1) issues.push({lvl:'warn',ignoreKey:'hands',msg:`<b>Hands-on steps overlap ${handIssues.length} times</b>That works if two people are cooking. If you're cooking alone, move some earlier.<details style="margin-top:4px"><summary>See them</summary>${handIssues.map(h=>`<div style="margin-top:4px">${fmtTime(h.t)} · ${esc(h.a)} + ${esc(h.b)}</div>`).join('')}</details>`});
   { const hid=(f.store&&f.store.hidden)||{}, where=(f.store&&f.store.where)||{};
     for(const tr of storeTrips(f)){
       let first=null;
       for(const it of items){ if(it.blockRow||it.D.brought||!it.D.r)continue; const needs=it.D.r.ingredients.some(i=>{ if(i.skip||i.pantry)return false; const k=i.name.trim().toLowerCase().replace(/\s+/g,' '); return !hid[k]&&(where[k]||i.store||'stater')===tr.sk; }); if(needs&&(!first||it.start<first.start))first=it; }
-      if(first&&tr.at>first.start-30*MIN)issues.push({lvl:'warn',msg:`<b>🛒 The ${esc(tr.name)} run is cutting it close</b>You're going ${fmtShortDay(tr.at)} ${fmtTime(tr.at)}, but “${esc(first.step.name)}” (${esc(first.D.name)}) starts ${fmtShortDay(first.start)} ${fmtTime(first.start)} and needs stuff from there.`});
+      if(first&&tr.at>first.start-30*MIN)issues.push({lvl:'warn',msg:`<b>🛒 The ${esc(tr.name)} run may be too late</b>You're going ${fmtShortDay(tr.at)} ${fmtTime(tr.at)}, but “${esc(first.step.name)}” (${esc(first.D.name)}) starts ${fmtShortDay(first.start)} ${fmtTime(first.start)} and needs stuff from there.`});
       if(tr.at>serve)issues.push({lvl:'bad',msg:`<b>🛒 The ${esc(tr.name)} run is after dinner</b>Pick an earlier time on the Haul tab.`});
     } }
   for(const p of pickups(f)){ if(p.at>serve)issues.push({lvl:'bad',msg:`<b>🚗 The ${esc(p.r.name)} pickup is after dinner</b>Pickup is set for ${fmtShortDay(p.at)} ${fmtTime(p.at)}.`}); }
@@ -1006,7 +1018,7 @@ const obj=x=>(x&&typeof x==='object'&&!Array.isArray(x))?x:{};
 function normalizeData(d){
   d.recipes=arr(d.recipes).map(r=>Object.assign(r,{needsCheck:r.needsCheck===undefined?undefined:arr(r.needsCheck),ingredients:arr(r.ingredients),steps:arr(r.steps),directions:arr(r.directions),tags:arr(r.tags),appliances:arr(r.appliances)}));
   d.feasts=arr(d.feasts).map(f=>{ f.menu=arr(f.menu); f.guests=arr(f.guests); f.overrides=obj(f.overrides); f.done=obj(f.done);
-    f.store=obj(f.store); f.store.got=obj(f.store.got); f.store.qty=obj(f.store.qty); f.store.where=obj(f.store.where); f.store.hidden=obj(f.store.hidden); f.store.trips=obj(f.store.trips); f.ignored=obj(f.ignored); f.store.extras=arr(f.store.extras); return f; });
+    f.store=obj(f.store); f.store.got=obj(f.store.got); f.store.qty=obj(f.store.qty); f.store.where=obj(f.store.where); f.store.hidden=obj(f.store.hidden); f.store.trips=obj(f.store.trips); f.ignored=obj(f.ignored); f.store.extras=arr(f.store.extras); if(f.archived){ f.archived.menu=arr(f.archived.menu); f.archived.guests=arr(f.archived.guests); } return f; });
   d.builtinSeen=obj(d.builtinSeen); return d;
 }
 function syncSet(st,msg){ SYNC.status=st; SYNC.msg=msg||''; const d=$('#syncdot'); if(d)d.style.background=syncColor(); if($('#sync-status'))$('#sync-status').innerHTML=syncStatusText(); }
@@ -1135,14 +1147,14 @@ function render(){ const _y=window.scrollY; renderInner(); if(Math.abs(window.sc
 function renderInner(){
   const tab=S.ui.tab||'plan', f=F(), serve=parseLocal(f.serveAt);
   document.body.classList.toggle('wide',isWide());
-  const view=tab==='plan'?viewPlan():tab==='timeline'?(isWide()?viewTimelineWide():viewTimeline()):tab==='recipes'?viewRecipes():tab==='store'?viewStore():tab==='cook'?viewCook():viewRecipe(tab);
+  const view=tab==='plan'?viewPlan():tab==='timeline'?(isWide()?viewTimelineWide():viewTimeline()):tab==='recipes'?viewRecipes():tab==='store'?viewStore():tab==='cook'?viewCook():tab.startsWith('past')?viewPast(tab):viewRecipe(tab);
   $('#app').innerHTML=`
     <header class="hdr">
       <div class="top"><div class="t"><h1>${esc(f.name)}</h1><div class="sub">🍽️ ${fmtShortDay(serve)} · ${fmtTime(serve)} · ${headcount(f)} mouths</div></div>
       <button id="lay" onclick="togLayout()">${isWide()?'One column':'Spread out'}</button>
       <button onclick="openSync()" aria-label="Sync" style="position:relative;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.12);font-size:18px;flex:none">☁️<span id="syncdot" style="position:absolute;right:3px;bottom:3px;width:11px;height:11px;border-radius:50%;border:2px solid var(--gravy);background:${syncColor()}"></span></button>
       <div class="cd" id="cdown">${countdownHTML()}</div></div>
-      <nav class="tabs">${TABS.map(([k,i,l])=>`<button class="${tab===k||(k==='recipes'&&tab.startsWith('recipe:'))?'on':''}" onclick="go('${k}')"><span style="font-size:19px">${i}</span>${l}</button>`).join('')}</nav>
+      <nav class="tabs">${TABS.map(([k,i,l])=>`<button class="${tab===k||(k==='recipes'&&tab.startsWith('recipe:'))||(k==='plan'&&tab.startsWith('past'))?'on':''}" onclick="go('${k}')"><span style="font-size:19px">${i}</span>${l}</button>`).join('')}</nav>
     </header>
     <main data-view="${tab.split(':')[0]}">${/^(plan|timeline|cook)$/.test(tab)?timeCheckHTML(f):''}${view}</main>`;
   popDraw();
@@ -1208,16 +1220,20 @@ function saveWriteIn(){
     ingredients:[{id:uid(),qty:1,unit:u,name:n,prep:'',section:t==='drink'?'Drinks':'Other',store:$('#wi-s').value}],directions:[],steps:[]};
   S.recipes.push(r); closeModal(); setQty(r.id,q);
 }
+const ckBtn=(k,name)=>{ const on=!!F().done[k]; return `<button class="ck ${on?'on':''}" role="checkbox" aria-checked="${on}" aria-label="${esc(name)}" onclick="toggleDone('${jsq(k)}')">${on?'✓':''}</button>`; };
+function feastEvents(f){ const all=dishCtx(f); return [
+  ...arrivals(f).map(a=>{ const br=all.filter(D=>D.m.broughtBy===a.g.id).map(D=>D.name).join(', '); return {k:'ev|guest|'+a.g.id,at:a.at,short:a.g.name||'Guest',name:`🚪 ${a.g.name||'Guest'}${a.g.count>1?` + ${a.g.count-1}`:''} arrive${a.g.count>1?'':'s'}`,note:br?'🎁 Bringing '+br:''}; }),
+  ...pickups(f).map(p=>({k:'ev|pickup|'+p.m.id,at:p.at,short:`Pick up ${p.r.name}`,name:`🚗 Pick up the ${p.r.name}`,note:qtyText(p.m.batch,p.r.yieldUnit)+(p.m.pickupNote?' · '+p.m.pickupNote:'')})),
+  ...storeTrips(f).map(t=>({k:'ev|store|'+t.sk,at:t.at,short:`${t.name} run`,name:`🛒 ${t.name} run`,note:`${t.n} item${t.n===1?'':'s'} on the haul list`}))].sort((a,b)=>a.at-b.at); }
+const eventRow=e=>`<div class="step arr ${F().done[e.k]?'done':''}"><div class="tm">${fmtTime(e.at)}</div><div class="bd"><div class="nm">${esc(e.name)}</div>${e.note?`<div class="dn">${esc(e.note)}</div>`:''}</div>${ckBtn(e.k,e.name)}</div>`;
 function storeTrips(f){
   const t=(f.store&&f.store.trips)||{}; const hid=f.store.hidden||{};
   let agg=null; const count=sk=>{ agg=agg||storeAgg(f); return agg.filter(m=>!m.pantry&&!hid[m.key]&&m.store===sk).length; };
   return Object.entries(t).filter(([,v])=>v).map(([sk,v])=>({at:parseLocal(v),sk,name:storeName(sk),n:count(sk)})).sort((a,b)=>a.at-b.at);
 }
-function tripRow(tr){ return `<div class="step arr"><div class="tm">${fmtTime(tr.at)}</div><div class="bd"><div class="nm">🛒 ${esc(tr.name)} run</div><div class="dn">${tr.n} item${tr.n===1?'':'s'} on the haul list</div></div></div>`; }
 function pickups(f){
   return f.menu.filter(m=>m.pickup).map(m=>{ const r=m.recipeId?R(m.recipeId):null; return r?{at:parseLocal(m.pickup),m,r}:null; }).filter(Boolean).sort((a,b)=>a.at-b.at);
 }
-function pickupRow(p){ return `<div class="step arr"><div class="tm">${fmtTime(p.at)}</div><div class="bd"><div class="nm">🚗 Pick up the ${esc(p.r.name)}</div><div class="dn">${esc(qtyText(p.m.batch,p.r.yieldUnit))}${p.m.pickupNote?' · '+esc(p.m.pickupNote):''}</div></div></div>`; }
 
 function secHdr(key,title,pill){ const c=!!(S.ui.col||{})[key];
   return `<div class="sec-h" style="cursor:pointer;user-select:none" onclick="togSec('${key}')"><h2>${title}</h2>${pill?`<span class="pill" style="font-size:14px">${pill}</span>`:''}<span style="font-size:18px;color:var(--gravy);transition:transform .15s;display:inline-block;transform:rotate(${c?-90:0}deg)">▾</span></div>`; }
@@ -1230,11 +1246,12 @@ async function shareMenu(){
   const W=1080, P=72, disp='"Bagel Fat One", "Arial Rounded MT Bold", Georgia, serif', body='Nunito, -apple-system, "Helvetica Neue", Arial, sans-serif';
   const groups={}; for(const d of D){ const t=d.r?tagOf(d.r):(d.m.tag||'other'); (groups[t]=groups[t]||[]).push(d); }
   const order=[...TAGS.map(t=>t[0]),'other'].filter(t=>groups[t]);
-  const arr=arrivals(f), hc=headcount(f);
+  const hc=headcount(f);
   // measure
   const c0=document.createElement('canvas').getContext('2d');
   const wrap=(ctx,text,font,maxW)=>{ ctx.font=font; const words=String(text).split(' '); const lines=[]; let line=''; for(const w of words){ const t=line?line+' '+w:w; if(ctx.measureText(t).width>maxW&&line){lines.push(line);line=w;} else line=t; } if(line)lines.push(line); return lines; };
-  const rows=[]; let h=430;
+  const nl=Math.min(2,wrap(c0,f.name,`86px ${disp}`,W-2*P).length), top=(nl-1)*90, HH=610+top, doors=doorsAt(f), same=doorsMin(f)<1;
+  const rows=[]; let h=HH+60;
   for(const t of order){ rows.push({hdr:t}); h+=96; for(const d of groups[t]){ const who=d.brought&&d.guest?`brought by ${d.guest.name||'a guest'}`:''; const lines=wrap(c0,d.name,`800 44px ${body}`,W-2*P-110); rows.push({d,who,lines}); h+=lines.length*54+(who?40:0)+22; } }
   if(!D.length)h+=120;
   h+=230;
@@ -1244,13 +1261,17 @@ async function shareMenu(){
   x.fillStyle='#f0dfb8'; for(let yy=20;yy<h;yy+=36)for(let xx=(yy/36%2?38:20);xx<W;xx+=36){x.beginPath();x.arc(xx,yy,2.4,0,7);x.fill();}
   // header band
   const g=x.createLinearGradient(0,0,W,360); g.addColorStop(0,'#c8203b'); g.addColorStop(1,'#7a2e66');
-  x.fillStyle='#4a2c1d'; x.fillRect(0,0,W,370); x.fillStyle=g; x.fillRect(0,0,W,358);
+  x.fillStyle='#4a2c1d'; x.fillRect(0,0,W,HH); x.fillStyle=g; x.fillRect(0,0,W,HH-12);
   x.textAlign='center'; x.fillStyle='#ffe2a0'; x.font=`700 30px ${body}`; x.fillText('YOU ARE CORDIALLY INVITED TO OVEREAT',W/2,92);
   let tl=wrap(x,f.name,`86px ${disp}`,W-2*P); x.fillStyle='#ffc93c'; x.font=`86px ${disp}`; tl.slice(0,2).forEach((l,i)=>x.fillText(l,W/2,180+i*90));
-  const sub=`${fmtDay(serve)} · ${fmtTime(serve)}`; x.fillStyle='#fff'; x.font=`800 40px ${body}`; x.fillText(sub,W/2,tl.length>1?332:290);
-  if(tl.length<2){ x.font=`600 30px ${body}`; x.fillStyle='#ffd9e0'; x.fillText(arr.length?`Doors open around ${fmtTime(arr[0].at)} · ${hc} mouths to feed`:`${hc} mouths to feed`,W/2,338); }
+  x.fillStyle='#fff'; x.font=`800 44px ${body}`; x.fillText(new Date(serve).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}),W/2,258+top);
+  const box=(bx,bw,label,time,note)=>{ x.fillStyle='#fff8e7'; x.beginPath(); if(x.roundRect)x.roundRect(bx,300+top,bw,212,28); else x.rect(bx,300+top,bw,212); x.fill();
+    x.fillStyle='#a3142c'; x.font=`800 34px ${body}`; x.fillText(label,bx+bw/2,352+top); x.fillStyle='#4a2c1d'; x.font=`84px ${disp}`; x.fillText(time,bx+bw/2,438+top); x.fillStyle='#5d4132'; x.font=`700 30px ${body}`; x.fillText(note,bx+bw/2,488+top); };
+  const bw=(W-2*P-32)/2; if(same)box(P,W-2*P,'DOORS OPEN AND FOOD IS SERVED',fmtTime(serve),'Please arrive by this time');
+  else { box(P,bw,'DOORS OPEN',fmtTime(doors),'Come any time after this'); box(P+bw+32,bw,'FOOD IS SERVED',fmtTime(serve),'Please be here by this time'); }
+  x.font=`600 30px ${body}`; x.fillStyle='#ffe9ec'; x.fillText(`${hc} mouths to feed`,W/2,566+top);
   // menu
-  let y=440; x.textAlign='left';
+  let y=HH+70; x.textAlign='left';
   if(!D.length){ x.fillStyle='#8a6f5e'; x.font=`700 40px ${body}`; x.fillText('Menu coming soon. Bring an appetite.',P,y+40); y+=120; }
   for(const r of rows){
     if(r.hdr){ const T=TAGS.find(z=>z[0]===r.hdr)||['other','🎁','Also on the table']; y+=30;
@@ -1280,13 +1301,15 @@ async function shareMenu(){
 function viewPlan(){
   const f=F(), serve=parseLocal(f.serveAt), hc=headcount(f), D=dishCtx(f);
   const others=f.guests.filter(g=>!g.host);
-  return `<div class="pg"><div>
+  return `${Date.now()>serve+3*HR?`<div class="banner good"><b>${esc(f.name)} is over. Nice work.</b>Save a record of the menu, guests and notes, then start fresh.<div style="margin-top:8px"><button class="btn sm" onclick="openArchive()">🗄️ Archive this feast</button></div></div>`:''}<div class="pg"><div>
   ${secHdr('when','The when',isCol('when')?`${fmtShortDay(serve)} · ${fmtTime(serve)}`:'')}
   ${isCol('when')?'':`<div class="card hero-plan">
-    <div class="row wrap" style="margin-bottom:10px"><select style="flex:1;min-width:150px;font-weight:800" onchange="S.cur=this.value;rerender()">${S.feasts.map(x=>`<option value="${x.id}" ${x.id===f.id?'selected':''}>${esc(x.name)} — ${fmtShortDay(parseLocal(x.serveAt))}</option>`).join('')}</select>
-      <button class="btn xs butter" onclick="addFeast()">＋ New</button><button class="btn xs ghost" onclick="dupFeast()">⧉ Copy</button>${S.feasts.length>1?`<button class="btn xs ghost" onclick="delFeast()">🗑</button>`:''}</div>
+    <div class="row wrap" style="margin-bottom:10px"><select style="flex:1;min-width:150px;font-weight:800" onchange="S.cur=this.value;rerender()">${liveFeasts().map(x=>`<option value="${x.id}" ${x.id===f.id?'selected':''}>${esc(x.name)} — ${fmtShortDay(parseLocal(x.serveAt))}</option>`).join('')}</select>
+      <button class="btn xs butter" onclick="addFeast()">＋ New</button><button class="btn xs ghost" onclick="dupFeast()">⧉ Copy</button>${liveFeasts().length>1?`<button class="btn xs ghost" onclick="delFeast()" aria-label="Delete this feast">🗑</button>`:''}</div>
+    <div class="row wrap" style="margin-bottom:12px"><button class="btn xs ghost" onclick="openArchive()">🗄️ Archive this feast</button>${pastFeasts().length?`<button class="btn xs ghost" onclick="go('past')">📚 Past feasts (${pastFeasts().length})</button>`:''}</div>
     <div class="fld"><label>What are we calling this feast?</label><input value="${esc(f.name)}" onchange="F().name=this.value.trim()||'Feast';rerender()"></div>
-    <div class="fld"><label>Food hits the table</label><input type="datetime-local" value="${esc(f.serveAt)}" onchange="setServe(this.value)"></div>
+    <div class="fld"><label>Feast time (food is served)</label><input type="datetime-local" value="${esc(f.serveAt)}" onchange="setServe(this.value)"></div>
+    <div class="fld"><label>Doors open (shown on the menu you share)</label><select onchange="F().doorsMin=+this.value;rerender()">${[...new Set([0,15,30,45,60,90,120,180,doorsMin(f)])].sort((a,b)=>a-b).map(n=>`<option value="${n}" ${n===doorsMin(f)?'selected':''}>${fmtTime(serve-n*MIN)}${n?` (${fmtDur(n)} before)`:' (same as feast time)'}</option>`).join('')}</select></div>
   </div>`}
 
   ${secHdr('guests',"Who's coming",`${hc} mouth${hc===1?'':'s'}`)}
@@ -1299,7 +1322,7 @@ function viewPlan(){
       <button class="x" onclick="delGuest(${ix})" aria-label="Remove">✕</button></div>`).join('')}
     ${others.length?'':`<div class="empty" style="padding:14px"><div class="big">🍗</div>Nobody else coming? More for you.</div>`}
     <div class="row wrap" style="margin-top:12px"><button class="btn sm" onclick="addGuest()">＋ Add guest</button>
-      ${others.length?`<span class="grow"></span><span class="small muted">Everyone arrives at</span><input id="allarr" type="time" style="width:150px" value="${toTime(serve-HR)}"><button class="btn sm gravy" onclick="setAllArrive()">Apply to all</button>`:''}</div>
+      ${others.length?`<span class="grow"></span><span class="small muted">Everyone arrives at</span><input id="allarr" type="time" style="width:150px" value="${toTime(doorsAt(f))}"><button class="btn sm gravy" onclick="setAllArrive()">Apply to all</button>`:''}</div>
   </div>`}
 
   </div><div>${secHdr('menu','On the menu',`${D.length} item${D.length===1?'':'s'}`)}
@@ -1328,24 +1351,25 @@ function menuItemHTML(D){
     const r=D.r, serveT=parseLocal(f.serveAt);
     const how=[];
     if(D.brought){ how.push(`🎁 ${esc(D.guest?D.guest.name||'Guest':'Guest')} brings it`); if(m.buffer)how.push(`${esc(m.buffer.label||'heat-up')} ${m.buffer.min} min${m.buffer.kind==='oven'?' @ '+m.buffer.temp+'°':''}`); }
-    else { how.push(`${fracStr(D.batch)}× · makes ${yieldText(r,D.batch)}`); if(dishMode(D)==='block'){ const bs=blockStartOf(D,serveT); how.push(`📦 all in one go${bs!=null?' · '+fmtShortDay(bs).split(',')[0]+' '+fmtTime(bs):''}`); } if(m.readyAt)how.push(`done ${fmtTime(parseLocal(dayKey(serveT)+'T'+m.readyAt))}${m._auto?' 🧩':''}`); if(r.ovenSolo)how.push('🔒 oven hog'); }
+    else if(!r)how.push('No recipe, name only');
+    else { how.push(`${fracStr(D.batch)}× · makes ${yieldText(r,D.batch)}`); if(dishMode(D)==='block'){ const bs=blockStartOf(D,serveT); how.push(`📦 all in one go${bs!=null?' · '+fmtShortDay(bs).split(',')[0]+' '+fmtTime(bs):''}`); } if(m.readyAt)how.push(`done ${fmtTime(parseLocal(dayKey(serveT)+'T'+m.readyAt))}${m._auto?' 🧩':''}`); if(r.ovenSolo)how.push('🔒 bakes alone'); }
     return `<div class="mi"><div class="row"><span style="font-size:26px">${emo(D.emoji)}</span><div class="grow" style="cursor:pointer" onclick="${r?`go('recipe:${r.id}')`:`togMi('${m.id}')`}"><div class="nm">${esc(D.name)}</div><div class="small muted">${how.join(' · ')}</div></div>
       <button class="x" style="width:auto;padding:0 10px;border-radius:999px;font-size:13px" onclick="togMi('${m.id}')">✏️</button></div></div>`;
   }
   const who=`<select style="width:auto;font-weight:700;padding:5px 8px" onchange="setMaker(${mi},this.value)"><option value="">🏠 We're making it</option>${f.guests.filter(g=>!g.host).map(g=>`<option value="${g.id}" ${m.broughtBy===g.id?'selected':''}>🎁 ${esc(g.name||'Guest')} brings it</option>`).join('')}</select>`;
-  if(D.brought){
+  if(D.brought||!D.r){
     const b=m.buffer||{kind:'none'};
-    return `<div class="mi"><div class="row"><span style="font-size:26px">${emo(D.emoji)}</span><div class="grow">${m.recipeId?`<div class="nm">${esc(D.name)}</div>`:`<input style="font-weight:800" value="${esc(m.name)}" placeholder="What are they bringing?" onchange="F().menu[${mi}].name=this.value;rerender()">`}
+    return `<div class="mi"><div class="row"><span style="font-size:26px">${emo(D.emoji)}</span><div class="grow">${m.recipeId?`<div class="nm">${esc(D.name)}</div>`:`<input style="font-weight:800" value="${esc(m.name)}" placeholder="${D.brought?'What are they bringing?':'Dish name'}" onchange="F().menu[${mi}].name=this.value;rerender()">`}
       <div class="row wrap" style="margin-top:6px;gap:6px">${who}${m.recipeId?'':`<select style="width:auto;font-weight:700;padding:5px 8px" onchange="F().menu[${mi}].tag=this.value;rerender()">${TAGS.map(t=>`<option value="${t[0]}" ${(m.tag||'')===t[0]?'selected':''}>${t[1]} ${t[2].replace(/s$/,'')}</option>`).join('')}</select>`}</div></div><button class="x" onclick="delMenu(${mi})">✕</button></div>
-      <div class="small muted" style="margin:8px 0 4px">Skips our timeline. Any heat-up or prep once it's here?</div>
+      ${D.brought?`<div class="small muted" style="margin:8px 0 4px">Skips our timeline. Any heat-up or prep once it's here?</div>
       <div class="row wrap"><select style="width:auto" onchange="setBuf(${mi},'kind',this.value)">${[['none','Nope — straight to the table'],['oven','Reheat in the oven'],['stove','Warm on the stove'],['rest','Plate / set out'],['other','Other prep']].map(([v,l])=>`<option value="${v}" ${(m.buffer?b.kind:'none')===v?'selected':''}>${l}</option>`).join('')}</select>
-      ${m.buffer?`<input inputmode="numeric" style="width:72px" value="${esc(b.min)}" onchange="setBuf(${mi},'min',parseInt(this.value)||0)"><span class="small">min</span>${b.kind==='oven'?`<span class="small">at</span><input inputmode="numeric" style="width:72px" value="${esc(b.temp||350)}" onchange="setBuf(${mi},'temp',parseInt(this.value)||0)"><span class="small">°F</span>`:''}`:''}</div>
+      ${m.buffer?`<input inputmode="numeric" style="width:72px" value="${esc(b.min)}" onchange="setBuf(${mi},'min',parseInt(this.value)||0)"><span class="small">min</span>${b.kind==='oven'?`<span class="small">at</span><input inputmode="numeric" style="width:72px" value="${esc(b.temp||350)}" onchange="setBuf(${mi},'temp',parseInt(this.value)||0)"><span class="small">°F</span>`:''}`:''}</div>`:''}
       <div class="row" style="margin-top:8px"><span class="grow"></span><button class="btn xs gravy" onclick="togMi('${m.id}')">✓ Done</button></div>
       ${D.guest&&D.guest.arrive?`<div class="small muted" style="margin-top:6px">🚪 ${esc(D.guest.name)} arrives ${fmtTime(parseLocal(dayKey(parseLocal(f.serveAt))+'T'+D.guest.arrive))}</div>`:D.guest?`<div class="small" style="margin-top:6px;color:var(--warn)">⏰ Set ${esc(D.guest.name)}'s arrival time above</div>`:''}
     </div>`;
   }
   const r=D.r;
-  return `<div class="mi"><div class="row"><span style="font-size:26px">${emo(D.emoji)}</span><div class="grow"><div class="nm" style="cursor:pointer" onclick="go('recipe:${r.id}')">${esc(r.name)}</div><div class="small muted">Makes ${yieldText(r,D.batch)}${r.ovenSolo?' · 🔒 hogs the oven':''}</div></div><button class="x" onclick="delMenu(${mi})">✕</button></div>
+  return `<div class="mi"><div class="row"><span style="font-size:26px">${emo(D.emoji)}</span><div class="grow"><div class="nm" style="cursor:pointer" onclick="go('recipe:${r.id}')">${esc(r.name)}</div><div class="small muted">Makes ${yieldText(r,D.batch)}${r.ovenSolo?' · 🔒 bakes alone':''}</div></div><button class="x" onclick="delMenu(${mi})">✕</button></div>
     <div class="row wrap" style="margin-top:8px"><div class="seg sm" style="flex:1;min-width:200px">${BATCHES.map(b=>`<button class="${D.batch===b?'on':''}" onclick="F().menu[${mi}].batch=${b};rerender()">${fracStr(b)}×</button>`).join('')}</div>${who}</div>
     <div class="row wrap" style="margin-top:8px"><span class="small muted">⏰ Done cooking</span><select style="width:auto;padding:5px 8px" onchange="setReadyMode(${mi},this.value)"><option value="" ${m.readyAt||m._customReady?'':'selected'}>right at feast time</option><option value="custom" ${m.readyAt||m._customReady?'selected':''}>at a different time…</option></select>
       ${m.readyAt||m._customReady?`<input type="time" style="width:130px;padding:5px 8px" value="${esc(m.readyAt||'')}" onchange="F().menu[${mi}].readyAt=this.value;F().menu[${mi}]._auto=false;F().menu[${mi}]._drag=false;rerender()">`:''}</div>
@@ -1362,7 +1386,7 @@ function setMaker(mi,gid){ const m=F().menu[mi]; m.broughtBy=gid; if(gid&&!m.buf
 function setBuf(mi,k,v){ const m=F().menu[mi];
   if(k==='kind'){ if(v==='none'){m.buffer=null;} else { const labels={oven:'Reheat',stove:'Warm up',rest:'Plate it',other:'Prep'}; m.buffer=Object.assign({min:20,temp:350},m.buffer||{},{kind:v,label:labels[v],handsOn:v==='rest'||v==='other'}); } }
   else m.buffer[k]=v; rerender(); }
-function addGuest(){ const f=F(); f.guests.push({id:uid(),name:'',count:1,arrive:toTime(parseLocal(f.serveAt)-HR)}); rerender(); setTimeout(()=>{const ins=document.querySelectorAll('.guest input:not([type=time])'); const el=ins[ins.length-2]; el&&el.focus();},30); }
+function addGuest(){ const f=F(); f.guests.push({id:uid(),name:'',count:1,arrive:toTime(doorsAt(f))}); rerender(); setTimeout(()=>{const ins=document.querySelectorAll('.guest input:not([type=time])'); const el=ins[ins.length-2]; el&&el.focus();},30); }
 function delGuest(ix){ const f=F(), g=f.guests[ix]; if(g.name&&!confirm(`Uninvite ${g.name}?`))return; f.menu.forEach(m=>{if(m.broughtBy===g.id)m.broughtBy='';}); f.guests.splice(ix,1); rerender(); }
 function setAllArrive(){ const v=$('#allarr').value; if(!v)return; F().guests.forEach(g=>{if(!g.host)g.arrive=v;}); rerender(); }
 function delMenu(mi){ F().menu.splice(mi,1); rerender(); }
@@ -1377,9 +1401,80 @@ function openPicker(){
 }
 function togglePick(el,id){ const p=window._pick; if(p.has(id)){p.delete(id);el.classList.remove('on');el.querySelector('.ck').classList.remove('on');el.querySelector('.ck').textContent='';} else {p.add(id);el.classList.add('on');el.querySelector('.ck').classList.add('on');el.querySelector('.ck').textContent='✓';} }
 function doPick(){ const f=F(); for(const id of window._pick)f.menu.push({id:'m-'+uid(),recipeId:id,batch:(R(id).simple?(R(id).defaultQty||1):1),broughtBy:'',buffer:null,name:'',emoji:''}); closeModal(); rerender(); }
-function addFeast(){ const n=prompt('Name the feast','Thanksgiving'); if(!n)return; const f=newFeast(n,F().serveAt); S.feasts.push(f); S.cur=f.id; rerender(); }
-function dupFeast(){ const c=JSON.parse(JSON.stringify(F())); c.id='f-'+uid(); c.name=F().name+' (copy)'; c.done={}; c.store.got={}; S.feasts.push(c); S.cur=c.id; rerender(); }
-function delFeast(){ if(!confirm(`Delete “${F().name}”? Recipes stay.`))return; S.feasts=S.feasts.filter(x=>x.id!==S.cur); S.cur=S.feasts[0].id; rerender(); }
+/* ---------- new feast, copy, archive ---------- */
+const nthDay=(y,mo,wd,n)=>{ const d=new Date(y,mo,1); return new Date(y,mo,1+((wd-d.getDay()+7)%7)+7*(n-1)); };
+const easterDay=y=>{ const a=y%19,b=Math.floor(y/100),c=y%100,d=b>>2,e=b%4,g=Math.floor((8*b+13)/25),h=(19*a+b-d-g+15)%30,i=c>>2,k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),n=h+l-7*m+114; return new Date(y,Math.floor(n/31)-1,n%31+1); };
+const OCC=[["New Year's Day",y=>new Date(y,0,1)],['Easter',easterDay],["Mother's Day",y=>nthDay(y,4,0,2)],["Father's Day",y=>nthDay(y,5,0,3)],['Fourth of July',y=>new Date(y,6,4)],['Labor Day',y=>nthDay(y,8,1,1)],['Thanksgiving',y=>nthDay(y,10,4,4)],['Christmas Eve',y=>new Date(y,11,24)],['Christmas',y=>new Date(y,11,25)]];
+const occNext=o=>{ const now=new Date(), t=new Date(now.getFullYear(),now.getMonth(),now.getDate()); let d=o[1](t.getFullYear()); if(d<=t)d=o[1](t.getFullYear()+1); return d; };
+const occSoon=()=>OCC.map(o=>({n:o[0],d:occNext(o)})).sort((a,b)=>a.d-b.d);
+const hhmm=f=>(f&&f.serveAt||'').split('T')[1]||'15:00';
+let NF=null;
+function addFeast(){ openNewFeast(''); }
+function dupFeast(){ openNewFeast(F().id); }
+function openNewFeast(src){ const o=occSoon()[0]; NF={occ:o.n,name:'',at:dayKey(o.d)+'T'+hhmm(S.feasts.find(f=>f.id===src)),src:src||'',guests:'yes'}; drawNewFeast(); }
+function nfSet(k,v){ NF[k]=v; if(k==='occ'){ const o=OCC.find(x=>x[0]===v), d=o?occNext(o):new Date(Date.now()+14*DAY); NF.at=dayKey(d)+'T'+NF.at.split('T')[1]; } drawNewFeast(); }
+function drawNewFeast(){
+  const opt=(v,l,on)=>`<option value="${esc(v)}" ${on?'selected':''}>${esc(l)}</option>`, lab=f=>`${f.name}, ${fmtShortDay(parseLocal(f.serveAt))} ${f.serveAt.slice(0,4)}`;
+  modal(`<div class="sh"><h2>🍽️ New feast</h2><button class="btn sm ghost" onclick="closeModal()">Cancel</button></div>
+    <div class="fld"><label>Occasion</label><select onchange="nfSet('occ',this.value)">${occSoon().map(o=>opt(o.n,`${o.n} ${o.d.getFullYear()}`,NF.occ===o.n)).join('')}${opt('*','Something else',NF.occ==='*')}</select></div>
+    ${NF.occ==='*'?`<div class="fld"><label>Name</label><input value="${esc(NF.name)}" placeholder="Birthday dinner" oninput="NF.name=this.value"></div>`:''}
+    <div class="fld"><label>Feast time (food is served)</label><input type="datetime-local" value="${esc(NF.at)}" onchange="if(this.value)NF.at=this.value"></div>
+    <div class="fld"><label>Start from</label><select onchange="nfSet('src',this.value)">${opt('','A blank menu',!NF.src)}${liveFeasts().length?`<optgroup label="Current feasts">${liveFeasts().map(f=>opt(f.id,lab(f),NF.src===f.id)).join('')}</optgroup>`:''}${pastFeasts().length?`<optgroup label="Past feasts">${pastFeasts().map(f=>opt(f.id,lab(f),NF.src===f.id)).join('')}</optgroup>`:''}</select></div>
+    ${NF.src?`<div class="fld"><label>Guests</label><select onchange="NF.guests=this.value">${opt('yes','Bring the guest list too',NF.guests==='yes')}${opt('no','Just the menu',NF.guests==='no')}</select></div><div class="small muted" style="margin-bottom:12px">Copies the dishes and amounts. Cooking times, checkmarks, pickups and shopping start fresh.</div>`:''}
+    <button class="btn" onclick="makeFeast()">Start this feast</button>`);
+}
+function makeFeast(){
+  const o=OCC.find(x=>x[0]===NF.occ), name=o?`${o[0]} ${NF.at.slice(0,4)}`:(NF.name.trim()||'New Feast'), src=S.feasts.find(f=>f.id===NF.src);
+  const f=src?copyFeast(src,name,NF.at,NF.guests==='yes'):newFeast(name,NF.at);
+  S.feasts.push(f); S.cur=f.id; S.ui.tab='plan'; S.ui.previewAt=''; closeModal(); rerender(); window.scrollTo(0,0);
+}
+function copyFeast(src,name,at,guests){
+  const f=newFeast(name,at), c=JSON.parse(JSON.stringify(src)), snap=c.archived&&c.archived.menu||[];
+  if(guests)f.guests=c.guests; else f.guests=c.guests.filter(g=>g.host).length?c.guests.filter(g=>g.host):f.guests;
+  if(src.doorsMin!=null)f.doorsMin=src.doorsMin;
+  const by=parseLocal(toTimeOn(at))-parseLocal(toTimeOn(src.serveAt)); f.guests.forEach(g=>{ if(g.arrive)g.arrive=toTime(parseLocal('2026-01-15T'+g.arrive)+by); });
+  f.menu=c.menu.map(m=>{ for(const k of ['readyAt','blockAt','pickup'])m[k]=''; for(const k of ['gaps','_was','_pre','_auto','_drag','_customReady'])delete m[k];
+    if(m.recipeId&&!R(m.recipeId)){ const z=snap.find(x=>x.id===m.id); if(!z)return null; m.recipeId=''; m.name=z.name; m.emoji=z.emoji; m.tag=z.tag; } // recipe since deleted: keep the dish by name
+    if(m.broughtBy&&!f.guests.some(g=>g.id===m.broughtBy))m.broughtBy=''; return m; }).filter(Boolean);
+  f.store.hidden=(c.store&&c.store.hidden)||{}; f.store.where=(c.store&&c.store.where)||{};
+  return f;
+}
+function delFeast(){ const f=F(); if(liveFeasts().length<2||!confirm(`Delete “${f.name}”? Recipes stay. To keep a record of it, archive it instead.`))return; S.feasts=S.feasts.filter(x=>x.id!==f.id); S.cur=liveFeasts()[0].id; rerender(); }
+function openArchive(){
+  const f=F(), early=Date.now()<parseLocal(f.serveAt);
+  modal(`<div class="sh"><h2>🗄️ Archive this feast</h2><button class="btn sm ghost" onclick="closeModal()">Cancel</button></div>
+    <p style="margin-bottom:10px"><b>${esc(f.name)}</b>, ${fmtDay(parseLocal(f.serveAt))}<br>${dishCtx(f).length} dishes · ${headcount(f)} people</p>
+    ${early?'<div class="banner warn"><b>This feast hasn\'t happened yet</b>Archiving takes it off Plan, Timeline and Go Time.</div>':''}
+    <div class="fld"><label>Notes for next time</label><textarea id="arch-n" style="min-height:120px" placeholder="What ran out, what to skip, what to make again"></textarea></div>
+    <div class="small muted" style="margin-bottom:12px">This saves a read-only record in Past feasts, on every synced phone. You can bring the feast back if you archive it by mistake.${liveFeasts().length<2?' Since this is your only current feast, a new blank one will be started for you.':''}</div>
+    <button class="btn" onclick="archiveFeast()">Archive it</button>`);
+}
+function archiveFeast(){
+  const f=F();
+  f.archived={at:Date.now(),name:f.name,serveAt:f.serveAt,doors:toLocalInput(doorsAt(f)),heads:headcount(f),notes:($('#arch-n')||{}).value||'',
+    menu:dishCtx(f).map(D=>({id:D.id,name:D.name,emoji:D.emoji,tag:D.r?tagOf(D.r):(D.m.tag||'other'),recipeId:D.m.recipeId||'',amt:D.r?(D.r.simple?qtyText(D.batch,D.r.yieldUnit):yieldText(D.r,D.batch)):'',by:D.brought&&D.guest?(D.guest.name||'a guest'):''})),
+    guests:f.guests.map(g=>({id:g.id,name:g.name||'Guest',count:Number(g.count)||0,host:!!g.host}))};
+  if(!liveFeasts().length){ const o=occSoon()[0]; S.feasts.push(newFeast(`${o.n} ${o.d.getFullYear()}`,dayKey(o.d)+'T'+hhmm(f))); }
+  S.cur=liveFeasts()[0].id; S.ui.previewAt=''; S.ui.tab='past:'+f.id; closeModal(); rerender(); window.scrollTo(0,0);
+}
+function unarchive(id){ const f=S.feasts.find(x=>x.id===id); if(!f||!confirm(`Bring “${f.archived.name}” back to your current feasts? Its saved record and notes will be removed until you archive it again.`))return; delete f.archived; S.cur=id; S.ui.tab='plan'; rerender(); }
+function delPast(id){ const f=S.feasts.find(x=>x.id===id); if(!f||!confirm(`Delete the record of “${f.archived.name}” on every phone? This can't be undone.`))return; S.feasts=S.feasts.filter(x=>x.id!==id); S.ui.tab='past'; rerender(); }
+function viewPast(tab){
+  const f=S.feasts.find(x=>x.archived&&'past:'+x.id===tab), yr=a=>`${fmtDay(parseLocal(a.serveAt))}, ${a.serveAt.slice(0,4)}`;
+  if(!f){ const l=pastFeasts();
+    return `<div class="row" style="margin-bottom:12px"><button class="btn sm ghost" onclick="go('plan')">‹ Plan</button></div><div class="sec-h"><h2>Past feasts</h2></div>
+      ${l.length?l.map(x=>{ const a=x.archived; return `<button class="card pastrow" onclick="go('past:${jsq(x.id)}')"><span class="grow"><b style="font-size:18px">${esc(a.name)}</b><br><span class="small muted">${yr(a)}<br>${a.menu.length} dishes · ${a.heads} people</span></span><span aria-hidden="true" style="font-size:22px">›</span></button>`; }).join(''):'<div class="empty">No past feasts yet. Archive one from the Plan tab and it will show up here.</div>'}`; }
+  const a=f.archived, g={}; for(const m of a.menu)(g[m.tag]=g[m.tag]||[]).push(m);
+  return `<div class="row" style="margin-bottom:12px"><button class="btn sm ghost" onclick="go('past')">‹ Past feasts</button></div>
+    <div class="card"><h2 style="font-size:26px;color:var(--gravy);line-height:1.2">${esc(a.name)}</h2><div style="margin-top:4px">${yr(a)}</div>
+      <div class="small muted">Doors opened ${fmtTime(parseLocal(a.doors))} · Food served ${fmtTime(parseLocal(a.serveAt))} · ${a.heads} people</div>
+      <button class="btn" style="margin-top:12px" onclick="openNewFeast('${jsq(f.id)}')">⧉ Use this for a new feast</button></div>
+    ${a.notes?`<div class="sec-h"><h2>Notes</h2></div><div class="card" style="white-space:pre-wrap">${esc(a.notes)}</div>`:''}
+    <div class="sec-h"><h2>What we served</h2></div><div class="card">${[...TAGS.map(t=>t[0]),'other'].filter(t=>g[t]).map(t=>{ const T=TAGS.find(x=>x[0]===t)||['other','🎁','Other'];
+      return `<div class="aisle" style="margin-top:10px">${T[1]} ${T[2]}</div>${g[t].map(m=>`<div class="row" style="padding:7px 0"><span style="font-size:22px">${emo(m.emoji)}</span><span class="grow"><b>${esc(m.name)}</b>${m.amt||m.by?`<br><span class="small muted">${esc([m.amt,m.by?'brought by '+m.by:''].filter(Boolean).join(' · '))}</span>`:''}</span>${m.recipeId&&R(m.recipeId)?`<button class="btn xs ghost" onclick="go('recipe:${jsq(m.recipeId)}')">Recipe</button>`:''}</div>`).join('')}`; }).join('')||'<div class="muted">Nothing was on the menu.</div>'}</div>
+    <div class="sec-h"><h2>Who came</h2></div><div class="card">${a.guests.map(x=>`<div class="row" style="padding:5px 0"><span class="grow"><b>${esc(x.name)}</b></span><span>${x.count} ${x.count===1?'person':'people'}</span></div>`).join('')}</div>
+    <div class="row wrap"><button class="btn sm ghost" onclick="unarchive('${jsq(f.id)}')">Bring this feast back</button><button class="btn sm ghost" onclick="delPast('${jsq(f.id)}')">Delete this record</button></div>`;
+}
 
 function damageReport(f){
   const hc=headcount(f)||1; const tot={cheese:0,butter:0,cream:0,potato:0,meat:0};
@@ -1412,7 +1507,7 @@ function stepChips(it){
   if(s.buffer&&it.D.guest)c.push(`<span class="chip gift">🎁 ${esc(it.D.guest.name)}'s</span>`);
   if(it.ahead)c.push(`<span class="chip ahead">📅 Do ahead</span>`);
   if(s.kind==='oven'||s.kind==='preheat')c.push(`<span class="chip oven">🔥 ${s.temp?s.temp+'°':'Oven'}</span>`);
-  if((s.kind==='oven'||s.kind==='preheat')&&it.D.ovenSolo)c.push(`<span class="chip lock">🔒 Oven hog</span>`);
+  if((s.kind==='oven'||s.kind==='preheat')&&it.D.ovenSolo)c.push(`<span class="chip lock">🔒 Bakes alone</span>`);
   if(s.kind==='stove')c.push(`<span class="chip oven">🍳 Stove</span>`);
   if(s.kind==='pressure')c.push(`<span class="chip" style="background:#dcecf3;color:#1f4f66">🍲 Instant Pot</span>`);
   if(s.kind==='slow')c.push(`<span class="chip" style="background:#f1e1cf;color:#6b4430">🫕 Crock pot</span>`);
@@ -1431,18 +1526,17 @@ function stepRow(it){
       <div class="chips">${stepChips(it)}</div>
       ${it.ahead?`<div style="margin-top:8px" class="row"><button class="btn xs ghost" onclick="openWhen('${jsq(it.key)}')">📅 ${it.overridden?'Change day & time':'Pick day & time'}</button><span class="small muted">${it.overridden?'your pick':'suggested'}</span></div>`:''}
     </div>
-    <button class="ck ${done?'on':''}" onclick="toggleDone('${jsq(it.key)}')" aria-label="Mark done">${done?'✓':''}</button></div>`;
+    ${ckBtn(it.key,it.step.name)}</div>`;
 }
-function arrivalRow(a){ return `<div class="step arr"><div class="tm">${fmtTime(a.at)}</div><div class="bd"><div class="nm">🚪 ${esc(a.g.name||'Guest')} ${a.g.count>1?`+ ${a.g.count-1}`:''} arrive${a.g.count>1?'':'s'}</div>${F().menu.filter(m=>m.broughtBy===a.g.id).map(m=>{const D=dishCtx(F()).find(d=>d.m===m);return D?`<div class="dn">🎁 bringing ${esc(D.name)}</div>`:'';}).join('')}</div></div>`; }
 function issuesHTML(issues,f,ignoredN){
   if(!f.menu.length)return '';
   const ig=ignoredN?`<div class="small muted" style="margin:-4px 4px 12px">🙈 ${ignoredN} conflict${ignoredN>1?'s':''} ignored · <a href="#" onclick="F().ignored={};rerender();return false">show again</a></div>`:'';
-  const autoOn=f.menu.some(m=>m._auto), nOven=issues.filter(i=>/Oven brawl/.test(i.msg)).length;
-  const arrange=nOven?`<div class="card" style="background:var(--butterlt)"><div class="disp" style="font-size:22px;color:var(--gravy)">🧩 ${nOven} oven fight${nOven>1?'s':''}</div>
-      <div class="small" style="margin:4px 0 10px">One oven, lots of dishes. I can line them all up back-to-back so nothing overlaps: the quickest bakes come out last so they're hottest at the table, and same-temperature dishes share the oven. Anything done early just stays warm.</div>
-      <button class="btn" onclick="autoArrange()">🧩 Line up the oven for me</button>${autoOn?` <button class="btn sm ghost" onclick="undoArrange()">↺ Undo</button>`:''}</div>`
-    :autoOn?`<div class="small muted" style="margin:-4px 4px 12px">🧩 Oven lined up automatically · <a href="#" onclick="undoArrange();return false">undo</a></div>`:'';
-  if(!issues.length)return `<div class="banner good"><b>✅ Smooth as gravy</b>No oven fights, nothing late. ${fmtTime(parseLocal(f.serveAt))} is a go.</div>`+arrange+ig;
+  const autoOn=f.menu.some(m=>m._auto), nOven=issues.filter(i=>i.oven).length;
+  const arrange=nOven?`<div class="card" style="background:var(--butterlt)"><div class="disp" style="font-size:22px;color:var(--gravy)">${nOven} oven conflict${nOven>1?'s':''}</div>
+      <div class="small" style="margin:4px 0 10px">“Line up the oven” gives each dish its own oven time. You'll see every change before anything moves.</div>
+      <button class="btn" onclick="openLineup()">Line up the oven</button>${autoOn?` <button class="btn sm ghost" onclick="undoArrange()">↺ Undo</button>`:''}</div>`
+    :autoOn?`<div class="small muted" style="margin:-4px 4px 12px">Oven lined up automatically · <a href="#" onclick="undoArrange();return false">undo</a></div>`:'';
+  if(!issues.length)return `<div class="banner good"><b>✅ No conflicts</b>Nothing overlaps in the oven, and everything is ready by ${fmtTime(parseLocal(f.serveAt))}.</div>`+arrange+ig;
   return arrange+issues.map(i=>`<div class="banner ${i.lvl}">${i.msg}
     ${(i.actions&&i.actions.length)||i.key||i.ignoreKey?`<div class="row wrap" style="margin-top:8px;gap:6px">
       ${(i.actions||[]).map(a=>`<button class="btn xs butter" onclick="${a.fn}">${a.label}</button>`).join('')}
@@ -1450,11 +1544,12 @@ function issuesHTML(issues,f,ignoredN){
       ${i.ignoreKey?`<button class="btn xs ghost" onclick="ignoreIssue('${jsq(i.ignoreKey)}')">🙈 Ignore</button>`:''}</div>`:''}</div>`).join('')+ig;
 }
 /* one oven, many dishes: line every oven dish up back-to-back from serve time.
-   Shortest bakes go last (freshest at the table); same-temp dishes that don't hog the oven share a slot.
+   Shortest bakes go last (freshest at the table); same-temp dishes that can share the oven get a slot.
    Guest heat-ups and anything you set to be done 3+ hours early (like breakfast cinnamon rolls) stay put — everything else fits around them. */
-function autoArrange(keepManual){
-  const f=F(); f.linedFor=f.serveAt;
-  f.menu.forEach(m=>{ if(m._auto){ m.readyAt=''; m._auto=false; m._customReady=false; } });
+function autoArrange(keepManual){ arrangeOven(F(),keepManual); rerender(); }
+function arrangeOven(f,keepManual){
+  f.linedFor=f.serveAt;
+  f.menu.forEach(m=>{ if(m._auto){ m.readyAt=''; m._auto=false; m._customReady=false; m._pre=m._pre||{readyAt:''}; } else m._pre=null; });
   const {serve,items}=schedule(f);
   const W={}; for(const i of items){ if(i.step.kind!=='oven'&&i.step.kind!=='preheat')continue;
     const w=W[i.D.id]=W[i.D.id]||{D:i.D,start:i.start,end:i.end,temps:new Set()}; w.start=Math.min(w.start,i.start); w.end=Math.max(w.end,i.end); if(Number(i.step.temp))w.temps.add(Number(i.step.temp)); }
@@ -1472,10 +1567,11 @@ function autoArrange(keepManual){
     for(let n=0;n<50;n++){ const hit=busy.find(b=>b.start<end&&start<b.end); if(!hit)break; end=Math.floor(hit.start/five)*five; start=end-g.L; }
     busy.push({start,end});
     for(const w of g.members){ const m=w.D.m, ready=end+(w.end-w.start<g.L?0:0)+w.tail, def=serve-w.D.readyOffset*MIN;
+      if(!m._pre)m._pre={readyAt:m.readyAt||'',_customReady:!!m._customReady,_drag:!!m._drag};
       m._drag=false; delete m._was;
       if(Math.abs(ready-def)<MIN){ m.readyAt=''; m._customReady=false; m._auto=false; } else { m.readyAt=toTime(ready); m._customReady=true; m._auto=true; } }
   }
-  rerender();
+  f.menu.forEach(m=>{ if(!m._pre)delete m._pre; });
 }
 /* The oven line-up is saved as clock times, so it has to be redone whenever the feast time moves. Times you picked by hand are left alone. */
 function setServe(v){ if(!v)return; const f=F(), lined=f.linedFor||f.menu.some(m=>m._auto), old=parseLocal(f.serveAt); f.serveAt=v;
@@ -1494,7 +1590,29 @@ function timeCheckHTML(f){
   if(g.length&&!(f.ignored||{})[lateKey])h+=`<div class="banner warn"><b>🚪 Arriving after the food is served</b>${g.map(a=>`${esc(a.g.name||'Guest')} at ${fmtTime(a.at)}`).join(', ')}.<div style="margin-top:8px"><button class="btn xs ghost" onclick="guestsBefore()">Change to ${fmtTime(serve-HR)}</button> <button class="btn xs ghost" onclick="ignoreIssue('${jsq(lateKey)}')">That's right, hide this</button></div></div>`;
   return h;
 }
-function undoArrange(){ F().linedFor=''; F().menu.forEach(m=>{ if(m._auto){ m.readyAt=''; m._auto=false; m._customReady=false; } }); rerender(); }
+function undoArrange(){ const f=F(), same=f.linedFor===f.serveAt; f.linedFor=''; // puts back what each dish had before, unless the feast time moved since
+  f.menu.forEach(m=>{ const p=m._pre; delete m._pre; if(!m._auto&&!(p&&!m.readyAt))return; m._auto=false; const back=same&&p&&p.readyAt; m.readyAt=back?p.readyAt:''; m._customReady=!!(back&&p._customReady); m._drag=!!(back&&p._drag); }); toastOff(); rerender(); }
+let toastT=0;
+function toastOff(){ clearTimeout(toastT); const e=$('#toast'); if(e)e.remove(); }
+function toast(html,ms){ toastOff(); document.body.insertAdjacentHTML('beforeend',`<div id="toast" role="status">${html}</div>`); toastT=setTimeout(toastOff,ms||7000); }
+function lineupPlan(f){
+  const c=JSON.parse(JSON.stringify(f)), a=schedule(f); arrangeOven(c); const b=schedule(c);
+  const sum=x=>{ const o={}; for(const i of x.items){ if(i.blockRow||i.ahead)continue; const w=o[i.D.id]=o[i.D.id]||{D:i.D,from:1/0,to:0,done:0}; w.done=Math.max(w.done,i.end); if(i.step.kind==='oven'){ w.from=Math.min(w.from,i.start); w.to=Math.max(w.to,i.end); } } return o; };
+  const first=x=>Math.min(...x.items.filter(i=>!i.blockRow&&!i.ahead&&dayKey(i.start)===dayKey(x.serve)).map(i=>i.start));
+  const A=sum(a), B=sum(b), rows=Object.keys(B).filter(k=>B[k].to).map(k=>({D:B[k].D,a:A[k],b:B[k],moved:Math.abs(A[k].from-B[k].from)>=MIN,hand:!!(f.menu.find(m=>m.id===k)||{}).readyAt&&!(f.menu.find(m=>m.id===k)||{})._auto})).sort((x,y)=>x.b.from-y.b.from);
+  return {rows,first0:first(a),first1:first(b),left:b.issues.filter(i=>i.oven).length};
+}
+function openLineup(){
+  const f=F(), p=lineupPlan(f), mv=p.rows.filter(r=>r.moved), st=p.rows.filter(r=>!r.moved&&dayKey(r.b.from)===dayKey(parseLocal(f.serveAt))), t=(x,y)=>`${fmtTime(x)}–${fmtTime(y)}`;
+  modal(`<div class="sh"><h2>Line up the oven</h2><button class="btn sm ghost" onclick="closeModal()">Cancel</button></div>
+    ${mv.length?`<div style="margin-bottom:10px">Each dish gets its own oven time, and dishes at the same temperature can share. The shortest bakes go last so they're hottest. A dish's other cooking steps move with it.</div>
+    <div class="banner ${p.left?'warn':'good'}"><b>${p.left?`${p.left} oven conflict${p.left>1?'s':''} will be left`:'This clears every oven conflict'}</b>${Math.abs(p.first1-p.first0)>=MIN?`Your first feast-day step moves from ${fmtTime(p.first0)} to ${fmtTime(p.first1)}.`:`Your first feast-day step stays at ${fmtTime(p.first0)}.`}</div>
+    <b>What will move</b>${mv.map(r=>`<div class="lineup"><b>${emo(r.D.emoji)} ${esc(r.D.name)}</b><br>In the oven: <s>${t(r.a.from,r.a.to)}</s> → <b>${t(r.b.from,r.b.to)}</b><br>Done: ${Math.abs(r.a.done-r.b.done)<MIN?fmtTime(r.b.done):`<s>${fmtTime(r.a.done)}</s> → <b>${fmtTime(r.b.done)}</b>`}${r.hand?'<br><span class="muted">Replaces the finish time you picked.</span>':''}</div>`).join('')}`
+    :`<div class="banner warn"><b>Nothing can be moved automatically</b>${p.left?'Change one of these dishes on the Plan tab, or drag it on the Timeline.':'The oven is already lined up.'}</div>`}
+    ${st.length?`<div class="lineup"><b>Staying the same</b><br>${st.map(r=>`${esc(r.D.name)}, ${t(r.b.from,r.b.to)}`).join('<br>')}</div>`:''}
+    ${mv.length?'<button class="btn" style="margin-top:14px" onclick="doLineup()">Make these changes</button>':''}`);
+}
+function doLineup(){ closeModal(); autoArrange(); const sc=schedule(F()), l=sc.items.filter(i=>!i.blockRow&&!i.ahead&&dayKey(i.start)===dayKey(sc.serve)); toast(`<span>Oven lined up. First feast-day step: ${fmtTime(Math.min(...l.map(i=>i.start)))}.</span><button onclick="undoArrange()">Undo</button>`,12000); }
 function ignoreIssue(k){ const f=F(); f.ignored=f.ignored||{}; f.ignored[k]=true; rerender(); }
 function setReadyAt(mid,t){ const m=F().menu.find(x=>x.id===mid); if(!m)return; m.readyAt=t; m._customReady=true; rerender(); }
 function ganttHTML(items,f,dayStart,isServe){
@@ -1527,14 +1645,13 @@ function viewTimeline(){
   const arr=arrivals(f);
   const groups={}; for(const it of items){ if(it.hidden)continue; (groups[dayKey(it.start)]=groups[dayKey(it.start)]||[]).push(it); }
   if(!groups[dayKey(serve)])groups[dayKey(serve)]=[];
-  const pk=pickups(f); for(const p of pk)if(!groups[dayKey(p.at)])groups[dayKey(p.at)]=[];
-  const trs=storeTrips(f); for(const t of trs)if(!groups[dayKey(t.at)])groups[dayKey(t.at)]=[];
+  const evs=feastEvents(f); for(const e of evs)if(!groups[dayKey(e.at)])groups[dayKey(e.at)]=[];
   const keys=Object.keys(groups).sort();
   const dayOf=items.filter(i=>!i.ahead&&!i.blockRow&&dayKey(i.start)===dayKey(serve));
   return `${issuesHTML(issues,f,ignoredN)}
     ${dayOf.length?`<div class="card flat small" style="background:var(--butterlt)">⏰ Feast-day alarm: <b>${fmtTime(Math.min(...dayOf.map(i=>i.start)))}</b> · oven busy ${(()=>{const o=dayOf.filter(i=>i.step.kind==='oven'||i.step.kind==='preheat'); return o.length?`${fmtTime(Math.min(...o.map(i=>i.start)))}–${fmtTime(Math.max(...o.map(i=>i.end)))}`:'—';})()}</div>`:''}
     ${keys.map(k=>{ const d0=parseLocal(k+'T00:00'), isServe=k===dayKey(serve);
-      const list=[...groups[k].map(it=>({t:it.start,h:stepRow(it)})),...(isServe?arr.map(a=>({t:a.at,h:arrivalRow(a)})):[]),...pk.filter(p=>dayKey(p.at)===k).map(p=>({t:p.at,h:pickupRow(p)})),...trs.filter(t=>dayKey(t.at)===k).map(t=>({t:t.at,h:tripRow(t)}))].sort((a,b)=>a.t-b.t);
+      const list=[...groups[k].map(it=>({t:it.start,h:stepRow(it)})),...evs.filter(e=>dayKey(e.at)===k).map(e=>({t:e.at,h:eventRow(e)}))].sort((a,b)=>a.t-b.t);
       return `<div class="dayhdr"><h2>${fmtDay(d0)}</h2>${isServe?'<span class="pill">🍽️ Feast day</span>':'<span class="pill">Prep day</span>'}</div>
         ${ganttHTML(items,f,d0,isServe)}${isServe?LEGEND:''}
         <div class="card">${list.map(x=>x.h).join('')}${isServe?`<div class="servebar"><span>🍽️ Dig in</span><span>${fmtTime(serve)}</span></div>`:''}</div>`; }).join('')}
@@ -1552,9 +1669,7 @@ function tlDays(sch,f){
   const g={}, add=(t,o)=>{ const k=dayKey(t); (g[k]=g[k]||[]).push(Object.assign({t},o)); };
   g[dayKey(sch.serve)]=[];
   for(const it of sch.items)if(!it.hidden)add(it.start,{it});
-  for(const a of arrivals(f))add(a.at,{ev:1,short:a.g.name||'Guest',name:`🚪 ${a.g.name||'Guest'}${a.g.count>1?` + ${a.g.count-1}`:''} arrive${a.g.count>1?'':'s'}`,note:dishCtx(f).filter(D=>D.m.broughtBy===a.g.id).map(D=>D.name).join(', ').replace(/^(?=.)/,'🎁 Bringing ')});
-  for(const p of pickups(f))add(p.at,{ev:1,short:`Pick up ${p.r.name}`,name:`🚗 Pick up the ${p.r.name}`,note:qtyText(p.m.batch,p.r.yieldUnit)+(p.m.pickupNote?' · '+p.m.pickupNote:'')});
-  for(const t of storeTrips(f))add(t.at,{ev:1,short:`${t.name} run`,name:`🛒 ${t.name} run`,note:`${t.n} item${t.n===1?'':'s'} on the haul list`});
+  for(const e of feastEvents(f))add(e.at,{ev:1,k:e.k,short:e.short,name:e.name,note:e.note});
   add(sch.serve,{sv:1});
   for(const k in g)g[k].sort((a,b)=>a.t-b.t||(a.sv?1:0)-(b.sv?1:0));
   return g;
@@ -1596,7 +1711,7 @@ function chartHTML(sch,f,k,evs){
 function tlRow(e,f){
   const tm=`<div class="tm">${fmtTime(e.t)}</div>`;
   if(e.sv)return `<div class="t-r sv"><span></span>${tm}<div class="nm">🍽️ Dig in</div></div>`;
-  if(e.ev)return `<div class="t-r ev"><span></span>${tm}<div><div class="nm">${esc(e.name)}</div>${e.note?`<div class="no">${esc(e.note)}</div>`:''}</div></div>`;
+  if(e.ev)return `<div class="t-r ev ${f.done[e.k]?'done':''}">${ckBtn(e.k,e.name)}${tm}<div><div class="nm">${esc(e.name)}</div>${e.note?`<div class="no">${esc(e.note)}</div>`:''}</div></div>`;
   const it=e.it, s=it.step, done=!!f.done[it.key];
   return `<div class="t-r ${done?'done':''}" data-k="${esc(it.key)}"><button class="ck ${done?'on':''}" onclick="toggleDone('${jsq(it.key)}')" aria-pressed="${done}" aria-label="Done: ${esc(s.name)}">${done?'✓':''}</button>${tm}
     <div><div class="nm">${esc(s.name)}</div>${s.note?`<div class="no">${esc(s.note)}</div>`:''}
@@ -1608,15 +1723,15 @@ function tlRow(e,f){
     <div>${it.dMin<it.dMax?(it.dMax<60?it.dMin:fmtDur(it.dMin))+'–'+fmtDur(it.dMax):fmtDur(it.dMax)}<div class="to">to ${fmtTime(it.end)}</div></div></div>`;
 }
 function headsUpHTML(sch,f){
-  const {issues,ignoredN}=sch, autoOn=f.menu.some(m=>m._auto), nOven=issues.filter(i=>/Oven brawl/.test(i.msg)).length;
+  const {issues,ignoredN}=sch, autoOn=f.menu.some(m=>m._auto), nOven=issues.filter(i=>i.oven).length;
   if(!f.menu.length)return '';
-  const list=[...issues.filter(i=>!/Oven brawl/.test(i.msg)),...issues.filter(i=>/Oven brawl/.test(i.msg))], open=S.ui.tlIssues, show=open?list:list.slice(0,3);
-  return `<div class="t-box"><h3>${issues.length?`Heads up (${issues.length})`:'✅ Smooth as gravy'}</h3>
-    ${issues.length?'':`<div>No oven fights, nothing late. ${fmtTime(sch.serve)} is a go.</div>`}
-    ${nOven?`<div style="margin-bottom:12px"><div style="margin-bottom:8px">${nOven} oven clash${nOven>1?'es':''}. I can line the dishes up one after another so they don't overlap.</div><button class="btn sm" onclick="autoArrange()">🧩 Line up the oven</button></div>`:''}
+  const list=[...issues.filter(i=>!i.oven),...issues.filter(i=>i.oven)], open=S.ui.tlIssues, show=open?list:list.slice(0,3);
+  return `<div class="t-box"><h3>${issues.length?`Heads up (${issues.length})`:'✅ No conflicts'}</h3>
+    ${issues.length?'':`<div>Nothing overlaps in the oven, and everything is ready by ${fmtTime(sch.serve)}.</div>`}
+    ${nOven?`<div style="margin-bottom:12px"><div style="margin-bottom:8px">${nOven} oven conflict${nOven>1?'s':''}. “Line up the oven” gives each dish its own oven time. You'll see every change first.</div><button class="btn sm" onclick="openLineup()">Line up the oven</button></div>`:''}
     ${show.map(i=>`<div class="t-is ${i.lvl}">${i.msg}<div>${i.key?`<button class="lk" onclick="openWhen('${jsq(i.key)}')">Fix the time</button>`:''}${i.ignoreKey?`<button class="lk" onclick="ignoreIssue('${jsq(i.ignoreKey)}')">Ignore</button>`:''}</div></div>`).join('')}
     ${list.length>3?`<button class="btn xs ghost" style="margin-top:6px" onclick="tlSet('tlIssues',${!open})">${open?'Show fewer':`Show all ${list.length}`}</button>`:''}
-    ${autoOn?`<div class="t-is">🧩 Oven lined up for you <button class="lk" onclick="undoArrange()">Undo</button></div>`:''}
+    ${autoOn?`<div class="t-is">Oven lined up for you <button class="lk" onclick="undoArrange()">Undo</button></div>`:''}
     ${ignoredN?`<div class="t-is">${ignoredN} ignored <button class="lk" onclick="F().ignored={};rerender()">Show again</button></div>`:''}</div>`;
 }
 function viewTimelineWide(){
@@ -1652,7 +1767,7 @@ function setReady(m,D,ready){
   const serve=parseLocal(F().serveAt), def=serve-D.readyOffset*MIN, day=parseLocal(dayKey(serve)+'T00:00');
   ready=Math.max(day,Math.min(day+DAY-5*MIN,ready));
   if(Math.abs(ready-def)<MIN){ m.readyAt=''; m._customReady=false; m._drag=false; } else { m.readyAt=toTime(ready); m._customReady=true; m._drag=true; }
-  m._auto=false;
+  m._auto=false; delete m._pre;
 }
 function applyMove(key,start,whole){
   const f=F(), it=itemOf(key); if(!it)return false; const m=it.D.m, serve=parseLocal(f.serveAt), by=start-it.start;
@@ -1748,7 +1863,7 @@ function viewRecipes(){
   ${cooked.map((r,i)=>{ const hdr=(!ft&&(i===0||tagOf(cooked[i-1])!==tagOf(r)))?(()=>{const T=TAGS.find(x=>x[0]===tagOf(r))||['other','🛒','Other'];return `<div class="aisle" style="margin:16px 4px 8px">${T[1]} ${T[2]}</div>`;})():''; const tot=r.steps.filter(s=>s.timing!=='parallel').reduce((a,s)=>a+(Number(s.max)||0),0), shell=!r.ingredients.length&&!r.steps.length;
     return `${hdr}<div class="card dish" onclick="go('recipe:${r.id}')"><div class="ph" style="${dishPhoto(r)}">${r.photo?'':emo(r.emoji||'🍽️')}</div>
       <div class="grow"><h3>${esc(r.name)}</h3><div class="small muted">${r.simple?`🛒 Store-bought · by the ${esc(r.yieldUnit)}${r.pickup?' · 🚗 pickup':''}`:shell?'✏️ Recipe shell — needs filling in':`makes ${yieldText(r,1)} · ${fmtDur(tot)} start to finish`}</div>
-      <div style="margin-top:4px;display:flex;gap:5px;flex-wrap:wrap">${(r.needsCheck||[]).length?'<span class="chip" style="background:#fff1c4;color:#7a5200;border:1.5px solid #f2cf75">⚠️ Check guesses</span>':''}${tagChips(r)}${(r.appliances||[]).map(k=>(APPLIANCES.find(a=>a[0]===k)||[])[1]||'').join('')?`<span class="chip" style="background:#e9eef3;color:#33475b">${(r.appliances||[]).map(k=>(APPLIANCES.find(a=>a[0]===k)||[])[1]||'').join(' ')}</span>`:''}${on.has(r.id)?`<span class="chip off">✓ On ${esc(f.name)}${r.simple?' · '+fracStr(qtyOf(f,r.id)):''}</span>`:''}${r.ovenSolo?'<span class="chip lock">🔒 Oven hog</span>':''}${r.rating?`<span class="chip">${'★'.repeat(r.rating)}</span>`:''}</div></div><span class="muted" style="font-size:22px">›</span></div>`;}).join('')||'<div class="empty">Nothing tagged that yet.</div>'}
+      <div style="margin-top:4px;display:flex;gap:5px;flex-wrap:wrap">${(r.needsCheck||[]).length?'<span class="chip" style="background:#fff1c4;color:#7a5200;border:1.5px solid #f2cf75">⚠️ Check guesses</span>':''}${tagChips(r)}${(r.appliances||[]).map(k=>(APPLIANCES.find(a=>a[0]===k)||[])[1]||'').join('')?`<span class="chip" style="background:#e9eef3;color:#33475b">${(r.appliances||[]).map(k=>(APPLIANCES.find(a=>a[0]===k)||[])[1]||'').join(' ')}</span>`:''}${on.has(r.id)?`<span class="chip off">✓ On ${esc(f.name)}${r.simple?' · '+fracStr(qtyOf(f,r.id)):''}</span>`:''}${r.ovenSolo?'<span class="chip lock">🔒 Bakes alone</span>':''}${r.rating?`<span class="chip">${'★'.repeat(r.rating)}</span>`:''}</div></div><span class="muted" style="font-size:22px">›</span></div>`;}).join('')||'<div class="empty">Nothing tagged that yet.</div>'}
   ${bought.length?`<div class="sec-h"><h2>Store-bought & drinks</h2></div><div class="card" style="padding:4px 14px">${bought.map(r=>`<div class="ing" style="cursor:pointer;align-items:center" onclick="go('recipe:${r.id}')"><span style="font-size:22px">${emo(r.emoji||'🛒')}</span><div class="grow"><b>${esc(r.name)}</b><div class="tiny muted">by the ${esc(r.yieldUnit)}${r.pickup?' · 🚗 pickup':''}</div></div>${on.has(r.id)?`<span class="chip off">✓ ${qtyOf(f,r.id)}</span>`:''}<span class="muted">›</span></div>`).join('')}</div>`:''}`;
 }
 function viewRecipe(tab){
@@ -1763,7 +1878,7 @@ function viewRecipe(tab){
     :`<div class="row"><div class="grow small muted">Not on ${esc(f.name)} yet.</div><button class="btn sm" onclick="F().menu.push({id:'m-'+uid(),recipeId:'${r.id}',batch:1,broughtBy:'',buffer:null,name:'',emoji:''});rerender()">＋ Add to the feast</button></div>`}</div>
   <div class="card meta">${r.source?`<span class="k">Source</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><a href="${esc(r.source)}" target="_blank" rel="noopener">${esc(r.source.replace(/^https?:\/\/(www\.)?/,''))}</a></span>`:''}
     <span class="k">Ready</span><span>${Number(r.readyOffset)?fmtDur(r.readyOffset)+' before serving':'Right at serving time'}</span>
-    <span class="k">Oven</span><span>${r.ovenSolo?'🔒 Hogs it — nothing else goes in':'Plays nice, can share'}</span>
+    <span class="k">Oven</span><span>${r.ovenSolo?'🔒 Bakes alone, nothing else goes in':'Can share with dishes at the same temperature'}</span>
     ${(r.appliances||[]).length?`<span class="k">Uses</span><span style="display:flex;flex-wrap:wrap;gap:4px">${applChips(r)}</span>`:''}</div>
   ${(r.needsCheck||[]).length?`<div class="banner warn"><b>⚠️ Claude guessed on this one — check:</b>${r.needsCheck.map(x=>`<div style="margin-top:3px">• ${esc(x)}</div>`).join('')}<div class="row wrap" style="margin-top:8px;gap:6px"><button class="btn xs gravy" onclick="editRecipe('${r.id}')">✏️ Fix it</button><button class="btn xs ghost" onclick="ackGuess('${r.id}')">✓ Looks right</button></div></div>`:''}
   ${r.notes?`<div class="card flat small" style="background:var(--butterlt)">📝 ${esc(r.notes)}</div>`:''}
@@ -1886,27 +2001,47 @@ function delExtra(id){ const f=F(); f.store.extras=f.store.extras.filter(x=>x.id
 
 /* ---------- GO TIME ---------- */
 function nowMs(){ return S.ui.previewAt?parseLocal(S.ui.previewAt):Date.now(); }
+/* One checkbox for everything: cooking steps, guests, pickups and store runs. */
+function goCheck(k){ const f=F(), on=!f.done[k]; toggleDone(k); if(on)toast(`<span>Checked off</span><button onclick="goUndo('${jsq(k)}')">Undo</button>`,6000); else toastOff(); }
+function goUndo(k){ delete F().done[k]; toastOff(); rerender(); }
+function goList(f,now){
+  const L=[...schedule(f).items.filter(i=>!i.hidden).map(i=>({k:i.key,at:i.start,end:i.end,i,name:i.step.name})),...feastEvents(f).map(e=>({k:e.k,at:e.at,end:e.at,e,name:e.name}))];
+  for(const x of L)x.st=f.done[x.k]?'done':x.end<=now?'late':x.at<=now?'now':'next';
+  return L.sort((a,b)=>a.at-b.at||a.end-b.end);
+}
+function goRow(x,now,dish){
+  const i=x.i, on=x.st==='done', sub=on?fmtShortDay(x.at):x.st==='late'?(dayKey(x.at)!==dayKey(now)?fmtShortDay(x.at):x.e?'expected':`due ${fmtTime(x.end)}`):x.st==='now'?`until ${fmtTime(x.end)}`:dayKey(x.at)===dayKey(now)?'in '+fmtCountdown(x.at-now):fmtShortDay(x.at);
+  return `<div class="step ${on?'done':''} ${x.e?'arr':''}"><div class="tm">${fmtTime(x.at)}<span class="e">${sub}</span></div><div class="bd"><div class="nm">${esc(x.name)}</div>
+    ${i&&!dish?`<div class="dn">${emo(i.D.emoji)} ${esc(i.D.name)}</div>`:''}${x.e&&x.e.note?`<div class="dn">${esc(x.e.note)}</div>`:''}
+    ${i&&!on?`${x.st==='now'?`<div style="font-weight:800;font-size:14px">${fmtCountdown(x.end-now)} left${i.checkAt&&now<i.checkAt?`, peek at ${fmtTime(i.checkAt)}`:''}</div>`:''}${i.step.note?`<div class="dn">${esc(i.step.note)}</div>`:''}
+      ${i.blockRow?`<details class="dn" ${(S.ui.goBlk||{})[x.k]?'open':''} ontoggle="S.ui.goBlk=S.ui.goBlk||{};S.ui.goBlk['${jsq(x.k)}']=this.open"><summary>See the ${i.step.blockSteps.length} steps</summary>${i.step.blockSteps.map((n,j)=>`<div>${j+1}. ${esc(n)}</div>`).join('')}</details>`:''}<div class="chips">${stepChips(i)}</div>`:''}</div>
+    <button class="ck ${on?'on':''}" role="checkbox" aria-checked="${on}" aria-label="${esc(x.name)}" onclick="goCheck('${jsq(x.k)}')">${on?'✓':''}</button></div>`;
+}
+function goSec(title,list,now,key,max,cls){
+  if(!list.length)return ''; const all=!!S.ui[key], show=all?list:list.slice(0,max);
+  return `<section><div class="go-h"><h2>${title}</h2>${list.length>max?`<button class="btn sm ghost" aria-expanded="${all}" onclick="tlSet('${key}',${!all})">${all?(max?'Show fewer':'Hide'):`Show all ${list.length}`}</button>`:''}</div>${show.length?`<div class="card ${cls||''}">${show.map(x=>goRow(x,now)).join('')}</div>`:''}</section>`;
+}
+function goDish(id,name,emoji,list,now){
+  const open=!!(S.ui.goOpen||{})[id], left=list.filter(x=>x.st!=='done'), due=left.filter(x=>x.st!=='next'), show=open?list:due.length?due:left.slice(0,1);
+  return `<div class="card ${due.some(x=>x.st==='now')?'go-now':''}"><button class="go-dish" aria-expanded="${open}" onclick="S.ui.goOpen=S.ui.goOpen||{};S.ui.goOpen['${jsq(id)}']=${!open};save();render()"><span style="font-size:24px">${emoji}</span><span class="grow"><b>${esc(name)}</b><br><span class="small muted">${left.length?`${list.length-left.length} of ${list.length} done`:'✓ All done'} · ${open?'show less':'show all steps'}</span></span><span aria-hidden="true" style="font-size:18px;transform:rotate(${open?180:0}deg)">▾</span></button>
+    ${show.map(x=>goRow(x,now,true)).join('')}</div>`;
+}
 function viewCook(){
-  const f=F(), {serve,items}=schedule(f), now=nowMs(), preview=S.ui.previewAt;
-  const vis=items.filter(i=>!i.hidden);
-  const active=vis.filter(i=>i.start<=now&&now<i.end&&!f.done[i.key]);
-  const overdue=vis.filter(i=>i.end<=now&&!f.done[i.key]);
-  const ev=[...vis.filter(i=>i.start>now&&!f.done[i.key]).map(i=>({t:i.start,i})),...arrivals(f).filter(a=>a.at>now).map(a=>({t:a.at,a})),...pickups(f).filter(p=>p.at>now).map(p=>({t:p.at,p})),...storeTrips(f).filter(t=>t.at>now).map(t=>({t:t.at,tr:t}))].sort((a,b)=>a.t-b.t).slice(0,5);
-  let body='';
-  if(now>=serve)body+=`<div class="card now"><div class="lbl">It's happening</div><div class="big">🍽️ Dig in. Nobody's counting.</div></div>`;
-  body+=active.map(i=>`<div class="card now"><div class="lbl">Right now · ${emo(i.D.emoji)} ${esc(i.D.name)}</div><div class="big">${esc(i.step.name)}</div>
-    <div>${i.step.handsOn?'🙌 Hands-on':'⏳ Hands-off — go sneak a snack'} · done by ${fmtTime(i.end)} <span class="cdn">(${fmtCountdown(i.end-now)} left)</span></div>
-    ${i.checkAt&&now<i.checkAt?`<div class="small" style="margin-top:4px">⏰ Peek at ${fmtTime(i.checkAt)}</div>`:''}
-    <button class="btn sm butter" style="margin-top:10px" onclick="toggleDone('${jsq(i.key)}')">✓ Done</button></div>`).join('');
-  if(overdue.length)body+=`<div class="banner warn"><b>Still not checked off</b>${overdue.map(i=>`<div class="row" style="margin-top:6px"><span class="grow">${esc(i.step.name)} <span class="muted">· ${esc(i.D.name)}, due ${fmtTime(i.end)}</span></span><button class="btn xs" onclick="toggleDone('${jsq(i.key)}')">Done</button></div>`).join('')}</div>`;
-  if(ev.length)body+=`<div class="dayhdr"><h2>Up next</h2></div><div class="card">${ev.map(e=>e.tr?tripRow(e.tr):e.p?pickupRow(e.p):e.a?arrivalRow(e.a):`<div class="step"><div class="tm">${fmtTime(e.i.start)}<span class="e">${dayKey(e.i.start)===dayKey(now)?'in '+fmtCountdown(e.i.start-now):fmtShortDay(e.i.start)}</span></div><div class="bd"><div class="nm">${esc(e.i.step.name)}</div><div class="dn">${emo(e.i.D.emoji)} ${esc(e.i.D.name)}</div><div class="chips">${stepChips(e.i)}</div></div><button class="ck" onclick="toggleDone('${jsq(e.i.key)}')" aria-label="Done: ${esc(e.i.step.name)}"></button></div>`).join('')}</div>`;
-  const fin=vis.filter(i=>f.done[i.key]).reverse(), showFin=!!S.ui.cookDone;
-  const finHTML=fin.length?`<div class="dayhdr"><h2 style="flex:1">Checked off (${fin.length})</h2><button class="btn xs ghost" onclick="tlSet('cookDone',${!showFin})">${showFin?'Hide':'Show'}</button></div>${showFin?`<div class="card">${fin.map(i=>`<div class="step done"><div class="tm">${fmtTime(i.start)}<span class="e">${fmtShortDay(i.start)}</span></div><div class="bd"><div class="nm">${esc(i.step.name)}</div><div class="dn">${emo(i.D.emoji)} ${esc(i.D.name)}</div></div><button class="ck on" onclick="toggleDone('${jsq(i.key)}')" aria-label="Undo: ${esc(i.step.name)}">✓</button></div>`).join('')}</div>`:''}`:'';
-  if(!body)body=`<div class="empty"><div class="big">😴</div>All caught up. Go lie down.</div>`;
+  const f=F(), serve=parseLocal(f.serveAt), now=nowMs(), preview=S.ui.previewAt, L=goList(f,now), by=S.ui.goBy==='dish'?'dish':'time', of=st=>L.filter(x=>x.st===st);
+  const late=of('late'), cur=of('now').sort((a,b)=>(b.i.step.handsOn?1:0)-(a.i.step.handsOn?1:0)||a.end-b.end), next=of('next'), done=of('done').reverse(); let body='';
+  if(!L.length)body='<div class="empty">Nothing to cook yet. Add dishes on the Plan tab.</div>';
+  else if(by==='time')body=`<div class="cols"><div>${goSec('Up now',cur,now,'goNow',8,'go-now')}${goSec('Late, not checked off',late,now,'goLate',4,'go-late')}${cur.length||late.length?'':`<div class="card" style="margin-top:18px"><b>${next.length?'Nothing to do right now':'Everything is done'}</b><br><span class="muted">${next.length?`Next: ${esc(next[0].name)}, ${dayKey(next[0].at)===dayKey(now)?'':fmtShortDay(next[0].at)+' at '}${fmtTime(next[0].at)}`:'Go sit down.'}</span></div>`}</div>
+    <div>${goSec('Next up',next,now,'goNext',4)}${goSec(`Done (${done.length})`,done,now,'cookDone',0)}</div></div>`;
+  else { const g=new Map(); for(const x of L){ const id=x.i?x.i.D.id:'ev'; if(!g.has(id))g.set(id,[]); g.get(id).push(x); }
+    const key=l=>{ const o=l.find(x=>x.st!=='done'); return o?o.at:1/0; };
+    const card=([id,l])=>goDish(id,l[0].i?l[0].i.D.name:'Guests and errands',l[0].i?emo(l[0].i.D.emoji):'🚗',l,now), all=[...g].sort((a,b)=>key(a[1])-key(b[1])), open=all.filter(x=>key(x[1])<1/0), fin=all.filter(x=>key(x[1])===1/0), sf=!!S.ui.cookDone;
+    body=`<div class="cols dishes" style="margin-top:14px">${open.map(card).join('')}</div>${fin.length?`<div class="go-h"><h2>Finished dishes (${fin.length})</h2><button class="btn sm ghost" aria-expanded="${sf}" onclick="tlSet('cookDone',${!sf})">${sf?'Hide':'Show'}</button></div>${sf?`<div class="cols dishes">${fin.map(([id,l])=>goDish(id,l[0].i?l[0].i.D.name:'Guests and errands',l[0].i?emo(l[0].i.D.emoji):'🚗',l,now).replace('class="card','class="card flat')).join('')}</div>`:''}`:''}`; }
   return `<div class="card"><div class="row"><div class="grow"><div class="small muted">${preview?'Previewing':'Right now'}</div><div style="font-weight:800">${fmtShortDay(now)} · ${fmtTime(now)}</div></div>
-    <div class="small muted" style="text-align:right">Food in<br><b class="disp" style="color:var(--cran);font-size:20px">${fmtCountdown(serve-now)}</b></div></div>
+    <div class="small muted" style="text-align:right">${now<serve?`Food in<br><b class="disp" style="color:var(--cran);font-size:20px">${fmtCountdown(serve-now)}</b>`:`Food was served<br><b>${fmtTime(serve)}</b>`}</div></div>
+    ${L.length?`<div class="small" style="margin-top:8px">${done.length} of ${L.length} checked off</div><div class="prog" style="margin-top:4px"><i style="width:${Math.round(done.length/L.length*100)}%"></i></div>`:''}
     <details style="margin-top:8px" ${preview?'open':''}><summary class="small muted">⏩ Preview a different time</summary>
-      <div class="row" style="margin-top:8px"><input type="datetime-local" value="${esc(preview||toLocalInput(Date.now()))}" onchange="S.ui.previewAt=this.value;rerender()"><button class="btn sm ghost" onclick="S.ui.previewAt='';rerender()">Live</button></div></details></div>${body}${finHTML}`;
+      <div class="row" style="margin-top:8px"><input type="datetime-local" value="${esc(preview||toLocalInput(Date.now()))}" onchange="S.ui.previewAt=this.value;rerender()"><button class="btn sm ghost" onclick="S.ui.previewAt='';rerender()">Live</button></div></details></div>
+    <div class="seg" style="max-width:420px"><button class="${by==='time'?'on':''}" aria-pressed="${by==='time'}" onclick="tlSet('goBy','time')">By time</button><button class="${by==='dish'?'on':''}" aria-pressed="${by==='dish'}" onclick="tlSet('goBy','dish')">By dish</button></div>${body}`;
 }
 
 /* ---------- modals ---------- */
@@ -1956,7 +2091,7 @@ function renderEditor(){
     <div class="fld"><label>Source link</label><input value="${esc(d.source)}" oninput="ED.source=this.value"></div>
     <div class="fld"><label>Course tags</label><div class="row wrap" style="gap:6px">${TAGS.map(t=>`<button class="btn xs ${(d.tags||[]).includes(t[0])?'gravy':'ghost'}" onclick="edTag('${t[0]}')">${t[1]} ${t[2]}</button>`).join('')}</div></div>
     <div class="fld"><label>Appliances</label><div class="row wrap" style="gap:6px">${APPLIANCES.map(a=>`<button class="btn xs ${(d.appliances||[]).includes(a[0])?'gravy':'ghost'}" onclick="edAppl('${a[0]}')">${a[1]} ${a[2]}</button>`).join('')}</div></div>
-    <label class="tg fld"><input type="checkbox" ${d.ovenSolo?'checked':''} onchange="ED.ovenSolo=this.checked"> 🔒 Oven hog — nothing else goes in while it bakes</label>
+    <label class="tg fld"><input type="checkbox" ${d.ovenSolo?'checked':''} onchange="ED.ovenSolo=this.checked"> 🔒 Bakes alone: nothing else goes in the oven with it</label>
     <label class="tg fld"><input type="checkbox" ${d.simple?'checked':''} onchange="ED.simple=this.checked;renderEditor()"> 🛒 Store-bought — just pick a quantity</label>
     ${d.simple?`<label class="tg fld"><input type="checkbox" ${d.pickup?'checked':''} onchange="ED.pickup=this.checked"> 🚗 Pre-ordered — needs a pickup day & time</label>`:''}
     <div class="fld"><label>Photo</label><div class="row"><div class="dish"><div class="ph" style="${dishPhoto(d)}">${d.photo?'':emo(d.emoji||'🍽️')}</div></div>
@@ -2010,7 +2145,7 @@ function saveRecipe(){
   if(isNew&&confirm(`Add ${ED.name} to ${F().name}?`))F().menu.push({id:'m-'+uid(),recipeId:id,batch:1,broughtBy:'',buffer:null,name:'',emoji:''});
   S.ui.tab='recipe:'+id; rerender();
 }
-function deleteRecipe(){ if(!confirm(`Delete ${ED.name} from the vault? It comes off every feast menu too.`))return; const id=ED.id; S.recipes=S.recipes.filter(x=>x.id!==id); S.feasts.forEach(f=>f.menu=f.menu.filter(m=>m.recipeId!==id)); closeModal(); go('recipes'); }
+function deleteRecipe(){ if(!confirm(`Delete ${ED.name} from the vault? It comes off every feast menu too.`))return; const id=ED.id; S.recipes=S.recipes.filter(x=>x.id!==id); liveFeasts().forEach(f=>f.menu=f.menu.filter(m=>m.recipeId!==id)); closeModal(); go('recipes'); }
 function pickPhoto(file){ if(!file)return; const img=new Image(); img.onload=()=>{ const c=document.createElement('canvas'); const sc=Math.min(1,900/Math.max(img.width,img.height)); c.width=img.width*sc; c.height=img.height*sc; c.getContext('2d').drawImage(img,0,0,c.width,c.height); ED.photo=c.toDataURL('image/jpeg',0.72); renderEditor(); }; img.src=URL.createObjectURL(file); }
 function openPaste(){
   $('#modal-root').insertAdjacentHTML('beforeend',`<div class="modal" id="paste-m" style="z-index:60"><div class="sheet"><div class="sh"><h2>📋 Paste ingredients</h2><button class="btn sm ghost" onclick="document.getElementById('paste-m').remove()">Cancel</button></div>
@@ -2052,7 +2187,7 @@ async function checkForUpdate(){
   try{ const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text(); const m=t.match(/FEAST_BUILD='([^']+)'/);
     if(m&&m[1]!==FEAST_BUILD&&!$('#upd')){ document.body.insertAdjacentHTML('beforeend',`<button id="upd" onclick="location.replace(location.pathname+'?v='+Date.now())" style="position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 16px);transform:translateX(-50%);z-index:90;background:var(--butter);color:var(--gravy);border:2px solid var(--gravy);box-shadow:3px 3px 0 var(--gravy);border-radius:999px;padding:12px 20px;font:800 15px Nunito,sans-serif">🍗 Fresh batch out of the oven — tap to update</button>`); } }catch(e){}
 }
-checkForUpdate(); document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkForUpdate(); });
+checkForUpdate(); setInterval(checkForUpdate,10*60000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkForUpdate(); });
 </script>
 </body>
 </html>
